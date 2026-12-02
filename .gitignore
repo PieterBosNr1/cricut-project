@@ -1,0 +1,14 @@
+# Geheimen: sleutelbestanden nooit committen
+keys*.txt
+keys.h
+
+# Python
+.venv/
+__pycache__/
+
+# Gegenereerde previews
+preview*.svg
+
+# Upstream-klonen (eigen git-repo's); zie README voor de bron
+libcutter/
+route-b-freecut/freecut/
