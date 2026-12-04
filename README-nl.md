@@ -12,7 +12,7 @@ Een Cricut Personal die met de open firmware **Freecut** vanaf een Mac SVG-besta
 - Flashen en eerste snede: `cricut-python/FLASHING-WITH-ARDUINO-nl.md`
 - Snijtool: `cricut-python/README-nl.md`
 - Firmware bouwen: `freecut/BUILDING-nl.md` (English: `freecut/BUILDING.md`)
-- Testvormen: `cricut-python/test-vierkant.svg` (vierkant) en `test-F.svg` (asymmetrisch, om spiegelen en draaien te controleren)
+- Testvormen: `cricut-python/test-square.svg` (vierkant) en `test-F.svg` (asymmetrisch, om spiegelen en draaien te controleren)
 
 De eerdere route A (originele firmware v1.34 via het libcutter-protocol) is niet meer nodig: de originele firmware is vervangen door Freecut. Die code staat nog in de git-geschiedenis (commit `0440443`).
 

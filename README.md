@@ -12,7 +12,7 @@ A Cricut Personal that cuts SVG files from a Mac, running the open firmware **Fr
 - Flashing and first cut: `cricut-python/FLASHING-WITH-ARDUINO.md`
 - Cutting tool: `cricut-python/README.md`
 - Building the firmware: `freecut/BUILDING.md`
-- Test shapes: `cricut-python/test-vierkant.svg` (square) and `test-F.svg` (asymmetric, to check mirroring and rotation)
+- Test shapes: `cricut-python/test-square.svg` (square) and `test-F.svg` (asymmetric, to check mirroring and rotation)
 
 The earlier route A (original firmware v1.34 via the libcutter protocol) is no longer needed: the original firmware has been replaced by Freecut. That code is still in the git history (commit `0440443`).
 

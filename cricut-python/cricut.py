@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-cricut.py - snij SVG-bestanden op een Cricut Personal (CRV001) met Freecut-firmware.
+cricut.py - cut SVG files on a Cricut Personal (CRV001) running the Freecut firmware.
 
-Freecut-protocol (115200 baud, 8N1, regels afgesloten met CR):
-    move <x> <y>     mes omhoog, verplaats
-    draw <x> <y>     mes omlaag, snij naar punt
-    speed <n>        lager = sneller (60 is ongeveer het maximum, 100 is veilig)
-    press <n>        0 = maximale druk, 1023 = minimale druk
+Freecut protocol (115200 baud, 8N1, lines ended with CR):
+    move <x> <y>     blade up, move
+    draw <x> <y>     blade down, cut to point
+    speed <n>        lower = faster (60 is about the maximum, 100 is safe)
+    press <n>        0 = maximum pressure, 1023 = minimum pressure
     version / reset
-Na elke regel antwoordt de machine met "<aantal in wachtrij>>".
-Coordinaten zijn hele stappen, ca. 400 per inch.
-  machine-X = lengte van de mat (0..4800, 12 inch), richting waarin de mat rolt
-  machine-Y = breedte van de mat (0..2400, 6 inch), richting van de meskop
-Coordinaten buiten de mat negeert de firmware stilletjes; deze tool controleert dat vooraf.
+After every line the machine replies with "<number queued>>".
+Coordinates are whole steps, about 400 per inch.
+  machine X = length of the mat (0..4800, 12 inch), the direction the mat rolls
+  machine Y = width of the mat (0..2400, 6 inch), the direction of the blade head
+The firmware silently ignores coordinates outside the mat; this tool checks that beforehand.
 """
 
 from __future__ import annotations
@@ -25,24 +25,24 @@ from dataclasses import dataclass, field
 
 STEPS_PER_INCH = 400
 STEPS_PER_MM = STEPS_PER_INCH / 25.4
-MAX_X = 4800          # langs de mat (stappen)
-MAX_Y = 2400          # dwars over de mat (stappen)
-MAT_EDGE = 250        # negatieve X waarmee de mat naar buiten rolt
+MAX_X = 4800          # along the mat (steps)
+MAX_Y = 2400          # across the mat (steps)
+MAT_EDGE = 250        # negative X at which the mat rolls out
 BAUD = 115200
-MM_PER_PX = 25.4 / 96  # SVG user units (px) naar mm
+MM_PER_PX = 25.4 / 96  # SVG user units (px) to mm
 
 Point = tuple[float, float]
 
 
 # --------------------------------------------------------------------------- #
-# SVG inlezen en afvlakken tot polylines (in mm, SVG-orientatie)
+# Read the SVG and flatten it into polylines (in mm, SVG orientation)
 # --------------------------------------------------------------------------- #
 
 def load_svg(path: str, tolerance_mm: float) -> list[list[Point]]:
     try:
         from svgelements import SVG, Shape, Path, Move, Close, Line, Text, Image
     except ImportError:
-        sys.exit("svgelements ontbreekt: pip install svgelements pyserial")
+        sys.exit("svgelements is missing: pip install svgelements pyserial")
 
     svg = SVG.parse(path, reify=True, ppi=96)
     polylines: list[list[Point]] = []
@@ -51,14 +51,14 @@ def load_svg(path: str, tolerance_mm: float) -> list[list[Point]]:
     for el in svg.elements():
         if isinstance(el, Text):
             if not warned_text:
-                print("Let op: tekst wordt overgeslagen. Zet tekst in Inkscape eerst om naar paden "
-                      "(Pad > Object naar pad).", file=sys.stderr)
+                print("Note: text is skipped. Convert text to paths in Inkscape first "
+                      "(Path > Object to Path).", file=sys.stderr)
                 warned_text = True
             continue
         if isinstance(el, Image):
             if not warned_image:
-                print("Let op: bitmap-afbeeldingen worden overgeslagen. Gebruik in Inkscape "
-                      "Pad > Bitmap overtrekken.", file=sys.stderr)
+                print("Note: bitmap images are skipped. In Inkscape, use "
+                      "Path > Trace Bitmap.", file=sys.stderr)
                 warned_image = True
             continue
         if not isinstance(el, Shape):
@@ -96,7 +96,7 @@ def load_svg(path: str, tolerance_mm: float) -> list[list[Point]]:
         if len(current) > 1:
             polylines.append(current)
 
-    # px naar mm en dubbele punten verwijderen
+    # px to mm, and remove duplicate points
     out = []
     for pl in polylines:
         pts = [(x * MM_PER_PX, y * MM_PER_PX) for x, y in pl]
@@ -110,7 +110,7 @@ def load_svg(path: str, tolerance_mm: float) -> list[list[Point]]:
 
 
 # --------------------------------------------------------------------------- #
-# Plaatsen, schalen en ordenen
+# Placing, scaling and ordering
 # --------------------------------------------------------------------------- #
 
 def bbox(polys: list[list[Point]]):
@@ -128,7 +128,7 @@ def is_closed(p: list[Point]) -> bool:
 
 
 def order_paths(polys: list[list[Point]]) -> list[list[Point]]:
-    """Binnenste vormen eerst (gaten voor buitencontouren), daarbinnen nearest-neighbour."""
+    """Innermost shapes first (holes before outer outlines), nearest neighbour within each level."""
     boxes = [bbox([p]) for p in polys]
 
     def inside(a, b):
@@ -156,7 +156,7 @@ def order_paths(polys: list[list[Point]]) -> list[list[Point]]:
             if best_rev:
                 p = p[::-1]
             elif is_closed(p):
-                # begin een gesloten vorm op het punt dat het dichtst bij ligt
+                # start a closed shape at its point nearest to the blade
                 k = min(range(len(p) - 1), key=lambda j: math.dist(pos, p[j]))
                 p = p[k:-1] + p[:k + 1]
                 best_dist = math.dist(pos, p[0])
@@ -166,7 +166,7 @@ def order_paths(polys: list[list[Point]]) -> list[list[Point]]:
 
 
 def add_overcut(p: list[Point], overcut_mm: float) -> list[Point]:
-    """Snij bij gesloten vormen een stukje door voorbij het beginpunt, zodat de vorm loskomt."""
+    """For closed shapes, cut a little past the start point so the shape comes loose."""
     if overcut_mm <= 0 or not is_closed(p):
         return p
     extra, left = [], overcut_mm
@@ -183,15 +183,15 @@ def add_overcut(p: list[Point], overcut_mm: float) -> list[Point]:
 
 @dataclass
 class Job:
-    paths: list[list[tuple[int, int]]]       # in machinestappen
+    paths: list[list[tuple[int, int]]]       # in machine steps
     width_mm: float
     height_mm: float
     warnings: list[str] = field(default_factory=list)
 
 
 def simplify(pts: list[tuple[int, int]], eps: float) -> list[tuple[int, int]]:
-    """Ramer-Douglas-Peucker: laat punten weg die minder dan eps van de lijn afwijken.
-    Minder, langere lijnstukjes betekent minder commando's en een rustiger snijlijn."""
+    """Ramer-Douglas-Peucker: drop points that deviate less than eps from the line.
+    Fewer, longer segments mean fewer commands and a smoother cutting line."""
     if eps <= 0 or len(pts) < 3:
         return pts
     keep = [False] * len(pts)
@@ -217,9 +217,9 @@ def simplify(pts: list[tuple[int, int]], eps: float) -> list[tuple[int, int]]:
 def prepare(args) -> Job:
     polys = load_svg(args.svg, args.tolerance)
     if not polys:
-        sys.exit("Geen snijbare paden gevonden in de SVG.")
+        sys.exit("No cuttable paths found in the SVG.")
 
-    # 1. schalen (in SVG-orientatie, mm)
+    # 1. scale (in SVG orientation, mm)
     x0, y0, x1, y1 = bbox(polys)
     w, h = x1 - x0, y1 - y0
     s = args.scale
@@ -229,13 +229,13 @@ def prepare(args) -> Job:
         s = args.height / h if h else 1
     polys = transform(polys, lambda x, y: (x * s, y * s))
 
-    # 2. plaatsen: tenzij --absolute, linksboven van het ontwerp naar de offset
+    # 2. place: unless --absolute, move the design's top left to the offset
     if not args.absolute:
         x0, y0, _, _ = bbox(polys)
         ox, oy = args.offset
         polys = transform(polys, lambda x, y: (x - x0 + ox, y - y0 + oy))
 
-    # 3. SVG (u=rechts, v=omlaag) naar machine: X = langs de mat, Y = over de breedte
+    # 3. SVG (u=right, v=down) to machine: X = along the mat, Y = across its width
     def to_machine(u, v):
         mx, my = (u, v) if args.rotate else (v, u)
         if args.flip_x:
@@ -250,9 +250,9 @@ def prepare(args) -> Job:
     bx0, by0, bx1, by1 = bbox(polys)
     job = Job([], bx1 - bx0, by1 - by0)
     if bx0 < 0 or by0 < 0 or bx1 * STEPS_PER_MM > MAX_X or by1 * STEPS_PER_MM > MAX_Y:
-        sys.exit(f"Ontwerp valt buiten de mat: lengte {bx0:.1f}..{bx1:.1f} mm, breedte {by0:.1f}..{by1:.1f} mm. "
-                 f"Het snijvlak is {MAX_Y / STEPS_PER_MM:.0f} mm breed en {MAX_X / STEPS_PER_MM:.0f} mm lang. "
-                 f"Gebruik --width/--height/--scale, --offset of --rotate.")
+        sys.exit(f"Design falls outside the mat: length {bx0:.1f}..{bx1:.1f} mm, width {by0:.1f}..{by1:.1f} mm. "
+                 f"The cutting area is {MAX_Y / STEPS_PER_MM:.0f} mm wide and {MAX_X / STEPS_PER_MM:.0f} mm long. "
+                 f"Use --width/--height/--scale, --offset or --rotate.")
 
     for p in polys:
         steps = []
@@ -294,13 +294,13 @@ def estimate_seconds(cmds: list[str]) -> float:
 # --------------------------------------------------------------------------- #
 
 def write_preview(job: Job, cmds: list[str], out: str):
-    """SVG van de mat zoals je hem voor je ziet liggen: de mat rolt van boven naar beneden."""
+    """SVG of the mat as it lies in front of you: the mat rolls from top to bottom."""
     mm = 1 / STEPS_PER_MM
     W, H = MAX_Y * mm, MAX_X * mm
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W + 20}mm" height="{H + 20}mm" '
              f'viewBox="-10 -10 {W + 20} {H + 20}">',
              f'<rect x="0" y="0" width="{W}" height="{H}" fill="#f4f1ea" stroke="#999" stroke-width="0.5"/>',
-             '<text x="0" y="-3" font-size="4" fill="#666">oorsprong (0,0): beginpunt mes</text>']
+             '<text x="0" y="-3" font-size="4" fill="#666">origin (0,0): blade start point</text>']
     pos = (0, 0)
     for c in cmds:
         k, *a = c.split()
@@ -322,7 +322,7 @@ def write_preview(job: Job, cmds: list[str], out: str):
 
 
 # --------------------------------------------------------------------------- #
-# Seriele communicatie
+# Serial communication
 # --------------------------------------------------------------------------- #
 
 class FreecutError(RuntimeError):
@@ -336,7 +336,7 @@ class Freecut:
         try:
             import serial
         except ImportError:
-            sys.exit("pyserial ontbreekt: pip install pyserial")
+            sys.exit("pyserial is missing: pip install pyserial")
         self.ser = serial.Serial(port, BAUD, bytesize=8, parity="N", stopbits=1, timeout=0.1)
         self.verbose = verbose
         time.sleep(0.3)
@@ -353,8 +353,8 @@ class Freecut:
                     tail = text.rstrip()[:-1].rsplit("\n", 1)[-1].strip()
                     queued = int(tail) if tail.lstrip("-").isdigit() else -1
                     return text, queued
-        raise FreecutError(f"Geen antwoord van de cutter (ontvangen: {buf!r}). "
-                           "Staat hij aan en draait Freecut?")
+        raise FreecutError(f"No reply from the cutter (received: {buf!r}). "
+                           "Is it switched on and running Freecut?")
 
     def send(self, line: str, timeout: float = 120) -> tuple[str, int]:
         if self.verbose:
@@ -362,16 +362,16 @@ class Freecut:
         self.ser.write((line + "\r").encode())
         text, queued = self._read_prompt(timeout)
         if any(e in text for e in self.ERRORS):
-            raise FreecutError(f"Cutter weigerde '{line}': {text.strip()}")
+            raise FreecutError(f"Cutter rejected '{line}': {text.strip()}")
         return text, queued
 
     def stream(self, cmds: list[str], progress=None, max_lines: int = 4, max_bytes: int = 96):
-        """Stuur commando's vooruit zonder op elk antwoord te wachten.
+        """Send commands ahead without waiting for each reply.
 
-        Freecut tilt het mes op zodra zijn wachtrij (8 commando's) leeg is. Wacht je na elk kort
-        lijnstukje op het antwoord, dan loopt die wachtrij steeds leeg door de USB-vertraging en
-        gaat het mes bij elk stukje op en neer. Daarom houden we steeds een paar regels 'onderweg'.
-        Grens: de invoerbuffer van Freecut is 128 bytes, dus nooit meer dan max_bytes onbevestigd.
+        Freecut lifts the blade as soon as its queue (8 commands) is empty. If you wait for the
+        reply after every short segment, the USB delay keeps draining that queue and the blade goes
+        up and down on every segment. So we always keep a few lines 'in transit'.
+        Limit: Freecut's input buffer is 128 bytes, so never more than max_bytes unacknowledged.
         """
         from collections import deque
         inflight: deque[tuple[str, int]] = deque()
@@ -390,9 +390,9 @@ class Freecut:
                     text = reply.decode(errors="replace")
                     line, _ = inflight.popleft() if inflight else ("?", 0)
                     if any(e in text for e in self.ERRORS):
-                        raise FreecutError(f"Cutter weigerde '{line}': {text.strip()}")
+                        raise FreecutError(f"Cutter rejected '{line}': {text.strip()}")
                 return True
-            raise FreecutError(f"Geen antwoord van de cutter (nog {len(inflight)} regels onderweg).")
+            raise FreecutError(f"No reply from the cutter ({len(inflight)} lines still in transit).")
 
         for i, c in enumerate(cmds, 1):
             data = (c + "\r").encode()
@@ -419,7 +419,7 @@ class Freecut:
         while time.monotonic() < end:
             _, queued = self.send("", 5)
             if queued == 0:
-                time.sleep(0.5)  # laatste commando is uit de wachtrij, maar mogelijk nog bezig
+                time.sleep(0.5)  # last command has left the queue, but may still be running
                 return
             time.sleep(0.3)
 
@@ -429,22 +429,22 @@ class Freecut:
 
 def run_commands(port: str, cmds: list[str], verbose: bool):
     dev = Freecut(port, verbose)
-    print("Verbonden:", dev.sync())
+    print("Connected:", dev.sync())
     total = len(cmds)
     try:
         def progress(i, total):
             if not verbose and (i % 25 == 0 or i == total):
-                print(f"\r{i}/{total} commando's ({100 * i // total}%)", end="", flush=True)
+                print(f"\r{i}/{total} commands ({100 * i // total}%)", end="", flush=True)
         dev.stream(cmds, progress)
         print()
         dev.wait_idle()
-        print("Klaar.")
+        print("Done.")
     except KeyboardInterrupt:
-        print("\nAfgebroken. Mes omhoog en terug naar de oorsprong...")
+        print("\nAborted. Blade up and back to the origin...")
         try:
             dev.send("move 0 0", 10)
         except Exception:
-            print("Lukt niet; druk op STOP op de machine.")
+            print("That failed; press STOP on the machine.")
     finally:
         dev.close()
 
@@ -458,69 +458,69 @@ def parse_offset(s: str) -> tuple[float, float]:
         a, b = s.split(",")
         return float(a), float(b)
     except ValueError:
-        raise argparse.ArgumentTypeError("gebruik X,Y in mm, bijv. 10,10")
+        raise argparse.ArgumentTypeError("use X,Y in mm, e.g. 10,10")
 
 
 def add_job_args(p: argparse.ArgumentParser):
-    p.add_argument("svg", help="SVG-bestand")
+    p.add_argument("svg", help="SVG file")
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--width", type=float, help="schaal ontwerp naar deze breedte (mm)")
-    g.add_argument("--height", type=float, help="schaal ontwerp naar deze hoogte (mm)")
-    g.add_argument("--scale", type=float, default=1.0, help="schaalfactor (standaard 1)")
+    g.add_argument("--width", type=float, help="scale the design to this width (mm)")
+    g.add_argument("--height", type=float, help="scale the design to this height (mm)")
+    g.add_argument("--scale", type=float, default=1.0, help="scale factor (default 1)")
     p.add_argument("--offset", type=parse_offset, default=(5.0, 5.0),
-                   help="positie linksboven van het ontwerp op de mat, X,Y in mm (standaard 5,5)")
+                   help="position of the design's top left on the mat, X,Y in mm, width first (default 5,5)")
     p.add_argument("--absolute", action="store_true",
-                   help="gebruik de SVG-coordinaten zoals ze zijn (handig met een 152x305 mm "
-                        "Inkscape-pagina als mat-sjabloon)")
-    p.add_argument("--rotate", action="store_true", help="draai het ontwerp 90 graden")
-    p.add_argument("--flip-x", action="store_true", help="spiegel langs de lengte van de mat")
-    p.add_argument("--flip-y", action="store_true", help="spiegel over de breedte van de mat")
-    p.add_argument("--speed", type=int, default=100, help="lager = sneller, 60..250 (standaard 100)")
+                   help="use the SVG coordinates as they are (handy with a 152x305 mm "
+                        "Inkscape page as a mat template)")
+    p.add_argument("--rotate", action="store_true", help="rotate the design 90 degrees")
+    p.add_argument("--flip-x", action="store_true", help="mirror along the length of the mat")
+    p.add_argument("--flip-y", action="store_true", help="mirror across the width of the mat")
+    p.add_argument("--speed", type=int, default=100, help="lower = faster, 60..250 (default 100)")
     p.add_argument("--pressure", type=int, default=400,
-                   help="0 = maximaal, 1023 = minimaal (standaard 400, test eerst!)")
-    p.add_argument("--passes", type=int, default=1, help="aantal keer snijden (dik materiaal)")
+                   help="0 = maximum, 1023 = minimum (default 400, test first!)")
+    p.add_argument("--passes", type=int, default=1, help="number of times to cut (thick material)")
     p.add_argument("--overcut", type=float, default=1.0,
-                   help="mm doorsnijden voorbij het begin van gesloten vormen (standaard 1)")
+                   help="mm to cut past the start of closed shapes (default 1)")
     p.add_argument("--tolerance", type=float, default=0.25,
-                   help="max. lengte van lijnstukjes bij curves, mm (standaard 0.25)")
+                   help="max. length of segments on curves, mm (default 0.25)")
     p.add_argument("--simplify", type=float, default=0.05,
-                   help="laat punten weg die minder dan dit aantal mm van de lijn afwijken (standaard 0.05, 0 = uit)")
-    p.add_argument("--unload", action="store_true", help="mat uitrollen na afloop")
+                   help="drop points that deviate less than this many mm from the line (default 0.05, 0 = off)")
+    p.add_argument("--unload", action="store_true", help="roll the mat out afterwards")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="cricut",
-                                 description="SVG snijden op een Cricut Personal met Freecut-firmware.")
+                                 description="Cut SVG files on a Cricut Personal running the Freecut firmware.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_info = sub.add_parser("info", help="toon formaat, aantal paden en geschatte tijd")
+    p_info = sub.add_parser("info", help="show size, number of paths and estimated time")
     add_job_args(p_info)
 
-    p_prev = sub.add_parser("preview", help="schrijf een preview-SVG van de mat")
+    p_prev = sub.add_parser("preview", help="write a preview SVG of the mat")
     add_job_args(p_prev)
     p_prev.add_argument("-o", "--out", default="preview.svg")
 
-    p_cut = sub.add_parser("cut", help="snij het ontwerp")
+    p_cut = sub.add_parser("cut", help="cut the design")
     add_job_args(p_cut)
-    p_cut.add_argument("--port", help="seriele poort, bijv. /dev/ttyUSB0 of COM3")
-    p_cut.add_argument("--dry-run", metavar="BESTAND",
-                       help="schrijf de commando's naar een bestand in plaats van te snijden")
-    p_cut.add_argument("-y", "--yes", action="store_true", help="niet om bevestiging vragen")
+    p_cut.add_argument("--port", help="serial port, e.g. /dev/cu.usbserial-1234, /dev/ttyUSB0 or COM3")
+    p_cut.add_argument("--dry-run", metavar="FILE",
+                       help="write the commands to a file instead of cutting")
+    p_cut.add_argument("-y", "--yes", action="store_true", help="don't ask for confirmation")
     p_cut.add_argument("-v", "--verbose", action="store_true")
 
-    p_send = sub.add_parser("send", help="stuur losse commando's, bijv: cricut send --port X 'move 400 400'")
+    p_send = sub.add_parser("send", help="send single commands, e.g.: cricut send --port X 'move 400 400'")
     p_send.add_argument("--port", required=True)
     p_send.add_argument("commands", nargs="+")
 
-    p_file = sub.add_parser("run", help="voer een commandobestand uit (bijv. van --dry-run)")
+    p_file = sub.add_parser("run", help="run a command file (e.g. from --dry-run)")
     p_file.add_argument("file")
     p_file.add_argument("--port", required=True)
     p_file.add_argument("-v", "--verbose", action="store_true")
 
-    p_sh = sub.add_parser("shell", help="interactieve terminal met de cutter")
+    p_sh = sub.add_parser("shell", help="interactive terminal with the cutter")
     p_sh.add_argument("--port", required=True)
 
-    sub.add_parser("ports", help="toon beschikbare seriele poorten")
+    sub.add_parser("ports", help="list available serial ports")
 
     a = ap.parse_args(argv)
 
@@ -537,13 +537,13 @@ def main(argv=None):
             run_commands(a.port, cmds, a.verbose)
             return
         dev = Freecut(a.port)
-        print("Verbonden:", dev.sync())
+        print("Connected:", dev.sync())
         try:
             if a.cmd == "send":
                 for c in a.commands:
                     print(dev.send(c)[0].strip().rstrip(">").rstrip("0123456789").strip() or "ok")
             else:
-                print("Typ commando's (move/draw/speed/press/version). Ctrl-D om te stoppen.")
+                print("Type commands (move/draw/speed/press/version). Ctrl-D to quit.")
                 while True:
                     try:
                         line = input("freecut> ")
@@ -560,8 +560,8 @@ def main(argv=None):
     job = prepare(a)
     cmds = commands(job, a)
     secs = estimate_seconds(cmds)
-    summary = (f"{len(job.paths)} paden, {job.height_mm:.1f} x {job.width_mm:.1f} mm "
-               f"(breedte x lengte op de mat), {len(cmds)} commando's, ca. "
+    summary = (f"{len(job.paths)} paths, {job.height_mm:.1f} x {job.width_mm:.1f} mm "
+               f"(width x length on the mat), {len(cmds)} commands, about "
                + (f"{secs:.0f} s" if secs < 90 else f"{secs / 60:.1f} min"))
 
     if a.cmd == "info":
@@ -569,17 +569,17 @@ def main(argv=None):
     elif a.cmd == "preview":
         write_preview(job, cmds, a.out)
         print(summary)
-        print(f"Preview geschreven naar {a.out} (rood gestippeld = verplaatsing met mes omhoog)")
+        print(f"Preview written to {a.out} (red dashed = move with the blade up)")
     elif a.cmd == "cut":
         print(summary)
         if a.dry_run:
             with open(a.dry_run, "w") as f:
                 f.write(f"# {summary}\n" + "\n".join(cmds) + "\n")
-            print(f"Commando's geschreven naar {a.dry_run}")
+            print(f"Commands written to {a.dry_run}")
             return
         if not a.port:
-            sys.exit("Geef --port op (zie 'cricut ports'), of gebruik --dry-run.")
-        if not a.yes and input("Mat geladen en mes op de juiste diepte? [j/N] ").lower() not in ("j", "y"):
+            sys.exit("Give --port (see 'cricut ports'), or use --dry-run.")
+        if not a.yes and input("Mat loaded and blade at the right depth? [y/N] ").lower() not in ("y", "j"):
             return
         run_commands(a.port, cmds, a.verbose)
 

@@ -23,7 +23,7 @@ Stappenplan voor **deze** Cricut Personal: moederbord "CRICUT Version P1, 28.09.
 
 ## 1. Waar zit J5
 
-![Waar zit J5 op het moederbord](afbeeldingen/uitleg-1-waar-zit-j5.jpg)
+![Waar zit J5 op het moederbord](images/guide-1-where-is-j5.jpg)
 
 - **Plek:** de zwarte 10-pins header met het opschrift **J5**, onder de grote chip U1 en rechts van het kristal Y2 (16.000). Langs de rand van de print staat "to Cartridge & STK-500".
 - **Kabel:** de grijze lintkabel naar de cartridgesleuf zat hierop. Die blijft tijdens het flashen los.
@@ -36,7 +36,7 @@ Stappenplan voor **deze** Cricut Personal: moederbord "CRICUT Version P1, 28.09.
    ==== rand van de print ====
 ```
 
-![J5-pinnen op de foto](afbeeldingen/uitleg-2-j5-pinnen.jpg)
+![J5-pinnen op de foto](images/guide-2-j5-pins.jpg)
 
 Er worden maar 5 pinnen gebruikt:
 
@@ -58,7 +58,7 @@ Doe dit met nog niets aangesloten op de Cricut. Dit plan gaat uit van een Uno of
 2. Kies je board en poort, en upload.
 3. Zet **pas na de upload** een **condensator van 10 µF tussen RESET en GND** op de Arduino, met het minpootje (de streep) aan GND. Zo reset de Arduino zichzelf niet als avrdude verbinding maakt. Haal hem weg als je later weer sketches wilt uploaden.
 
-![Condensator tussen RESET en GND op een Uno en een Nano](afbeeldingen/uitleg-4-condensator.png)
+![Condensator tussen RESET en GND op een Uno en een Nano](images/guide-4-capacitor.png)
 
 - **Uno:** in de korte header langs de onderrand (IOREF · RESET · 3.3V · 5V · GND · GND · Vin). Het lange pootje (+) gaat in **RESET**, het korte pootje aan de kant van de streep (−) in **GND**.
 - **Nano:** **RST** en **GND** zitten naast elkaar, aan beide kanten van het board.
@@ -68,7 +68,7 @@ Doe dit met nog niets aangesloten op de Cricut. Dit plan gaat uit van een Uno of
 
 Haal bij allebei de stekker eruit voordat je bedraadt.
 
-![Bedrading Arduino naar J5](afbeeldingen/uitleg-3-bedrading-arduino.png)
+![Bedrading Arduino naar J5](images/guide-3-wiring-arduino.png)
 
 | Arduino | J5 | signaal |
 |---|---|---|
@@ -200,9 +200,9 @@ avr -U flash:w:original-v1.34.hex:i
 
 | bestand | wat |
 |---|---|
-| `afbeeldingen/foto-moederbord-overzicht.jpg` | het hele moederbord met de lintkabel naar de cartridgesleuf |
-| `afbeeldingen/foto-moederbord-links.jpg` | de linkerhelft van het moederbord: U1, J5 en J10 |
-| `afbeeldingen/foto-chip-u1.jpg` | de chip U1 (sticker "Provo Craft 4106", kristal Y2 16.000) |
-| `afbeeldingen/foto-j5-closeup.jpg` | close-up van J5 met de lintkabel los |
-| `afbeeldingen/uitleg-*.jpg/png` | geannoteerde uitleg (gegenereerd uit de foto's) |
-| `afbeeldingen/uitleg-4-condensator.png` (+ `.svg`) | waar de 10 µF-condensator op een Uno of Nano komt |
+| `images/photo-motherboard-overview.jpg` | het hele moederbord met de lintkabel naar de cartridgesleuf |
+| `images/photo-motherboard-left.jpg` | de linkerhelft van het moederbord: U1, J5 en J10 |
+| `images/photo-chip-u1.jpg` | de chip U1 (sticker "Provo Craft 4106", kristal Y2 16.000) |
+| `images/photo-j5-closeup.jpg` | close-up van J5 met de lintkabel los |
+| `images/guide-*.jpg/png` | geannoteerde uitleg (gegenereerd uit de foto's) |
+| `images/guide-4-capacitor.png` (+ `.svg`) | waar de 10 µF-condensator op een Uno of Nano komt |

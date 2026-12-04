@@ -23,7 +23,7 @@ Step-by-step plan for **this** Cricut Personal: motherboard "CRICUT Version P1, 
 
 ## 1. Where J5 is
 
-![Where J5 is on the motherboard](afbeeldingen/uitleg-1-waar-zit-j5.jpg)
+![Where J5 is on the motherboard](images/guide-1-where-is-j5.jpg)
 
 - **Location:** the black 10-pin header marked **J5**, below the large chip U1 and to the right of crystal Y2 (16.000). Along the edge of the board it says "to Cartridge & STK-500".
 - **Cable:** the grey ribbon cable to the cartridge slot was plugged in here. Leave it unplugged while flashing.
@@ -36,7 +36,7 @@ Step-by-step plan for **this** Cricut Personal: motherboard "CRICUT Version P1, 
    ==== edge of the board ====
 ```
 
-![J5 pins in the photo](afbeeldingen/uitleg-2-j5-pinnen.jpg)
+![J5 pins in the photo](images/guide-2-j5-pins.jpg)
 
 Only 5 pins are used:
 
@@ -58,7 +58,7 @@ Do this with nothing connected to the Cricut yet. This plan assumes an Uno or Na
 2. Select your board and port, and upload. The status bar should say **"Done uploading."**
 3. **Only after the upload**, fit a **10 µF capacitor between RESET and GND** on the Arduino, with the minus leg (the stripe) to GND. This stops the Arduino from resetting itself when avrdude connects. Remove it when you want to upload other sketches again.
 
-![Capacitor between RESET and GND on an Uno and a Nano](afbeeldingen/uitleg-4-condensator.png)
+![Capacitor between RESET and GND on an Uno and a Nano](images/guide-4-capacitor.png)
 
 - **Uno:** in the short header along the bottom edge (IOREF · RESET · 3.3V · 5V · GND · GND · Vin). The long leg (+) goes into **RESET**, the short leg on the striped side (−) into **GND**.
 - **Nano:** **RST** and **GND** sit next to each other, on both sides of the board.
@@ -68,7 +68,7 @@ Do this with nothing connected to the Cricut yet. This plan assumes an Uno or Na
 
 Unplug both devices before wiring.
 
-![Wiring from the Arduino to J5](afbeeldingen/uitleg-3-bedrading-arduino.png)
+![Wiring from the Arduino to J5](images/guide-3-wiring-arduino.png)
 
 | Arduino | J5 | signal |
 |---|---|---|
@@ -200,9 +200,9 @@ avr -U flash:w:original-v1.34.hex:i
 
 | file | what |
 |---|---|
-| `afbeeldingen/foto-moederbord-overzicht.jpg` | the whole motherboard with the ribbon cable to the cartridge slot |
-| `afbeeldingen/foto-moederbord-links.jpg` | the left half of the motherboard: U1, J5 and J10 |
-| `afbeeldingen/foto-chip-u1.jpg` | chip U1 (sticker "Provo Craft 4106", crystal Y2 16.000) |
-| `afbeeldingen/foto-j5-closeup.jpg` | close-up of J5 with the ribbon cable unplugged |
-| `afbeeldingen/uitleg-*.jpg/png` | annotated explanations (generated from the photos) |
-| `afbeeldingen/uitleg-4-condensator.png` (+ `.svg`) | where the 10 µF capacitor goes on an Uno or Nano |
+| `images/photo-motherboard-overview.jpg` | the whole motherboard with the ribbon cable to the cartridge slot |
+| `images/photo-motherboard-left.jpg` | the left half of the motherboard: U1, J5 and J10 |
+| `images/photo-chip-u1.jpg` | chip U1 (sticker "Provo Craft 4106", crystal Y2 16.000) |
+| `images/photo-j5-closeup.jpg` | close-up of J5 with the ribbon cable unplugged |
+| `images/guide-*.jpg/png` | annotated explanations (generated from the photos) |
+| `images/guide-4-capacitor.png` (+ `.svg`) | where the 10 µF capacitor goes on an Uno or Nano |
