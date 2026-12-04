@@ -89,7 +89,7 @@ A=~/Library/Arduino15/packages/arduino/tools/avrdude/6.3.0-arduino17
 ls /dev/cu.usb*                              # find the Arduino's port
 PORT=/dev/cu.usbmodem831101                  # the number can change after replugging: check with ls
 avr() { "$A/bin/avrdude" -C "$A/etc/avrdude.conf" -c stk500v1 -P "$PORT" -b 19200 -p m128 "$@"; }
-cd ~/Documents/Projects/cricut-project/route-b-freecut
+cd ~/Documents/Projects/cricut-project/cricut-python
 ```
 
 Does the folder in `A` not exist? Run `ls ~/Library/Arduino15/packages/arduino/tools/avrdude/` to see which version number is there and fill that in.
@@ -119,7 +119,7 @@ avr
 ## 6. Try a backup
 
 ```bash
-cd ~/Documents/Projects/cricut-project/route-b-freecut
+cd ~/Documents/Projects/cricut-project/cricut-python
 avr -U flash:r:original-v1.34.hex:i
 avr -U eeprom:r:original-eeprom.hex:i
 ```

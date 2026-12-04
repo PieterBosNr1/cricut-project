@@ -1,4 +1,4 @@
-# Route B: Freecut-firmware
+# Cricut snijden met Python (Freecut)
 
 Command-line tool om SVG-bestanden te snijden op een **Cricut Personal (CRV001)** met de open firmware **Freecut** van de Freecut-auteurs (GPL v2, zie [Credits en licentie](#credits-en-licentie)).
 

@@ -89,7 +89,7 @@ A=~/Library/Arduino15/packages/arduino/tools/avrdude/6.3.0-arduino17
 ls /dev/cu.usb*                              # poort van de Arduino zoeken
 PORT=/dev/cu.usbmodem831101                  # nummer verandert soms na opnieuw insteken: check met ls
 avr() { "$A/bin/avrdude" -C "$A/etc/avrdude.conf" -c stk500v1 -P "$PORT" -b 19200 -p m128 "$@"; }
-cd ~/Documents/Projects/cricut-project/route-b-freecut
+cd ~/Documents/Projects/cricut-project/cricut-python
 ```
 
 Bestaat de map van `A` niet? Kijk dan met `ls ~/Library/Arduino15/packages/arduino/tools/avrdude/` welk versienummer er staat en vul dat in.
@@ -119,7 +119,7 @@ avr
 ## 6. Back-up proberen
 
 ```bash
-cd ~/Documents/Projects/cricut-project/route-b-freecut
+cd ~/Documents/Projects/cricut-project/cricut-python
 avr -U flash:r:original-v1.34.hex:i
 avr -U eeprom:r:original-eeprom.hex:i
 ```
