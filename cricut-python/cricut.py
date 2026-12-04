@@ -12,6 +12,8 @@ After every line the machine replies with "<number queued>>".
 Coordinates are whole steps, about 400 per inch.
   machine X = length of the mat (0..4800, 12 inch), the direction the mat rolls
   machine Y = width of the mat (0..2400, 6 inch), the direction of the blade head
+The blade head parks at the top right of the mat (seen from the front of the machine): that is
+(0, 0). X grows as the mat is pulled in (cuts move towards you), Y grows from right to left.
 The firmware silently ignores coordinates outside the mat; this tool checks that beforehand.
 """
 
@@ -219,6 +221,10 @@ def prepare(args) -> Job:
     if not polys:
         sys.exit("No cuttable paths found in the SVG.")
 
+    # 0. rotate a quarter turn clockwise (y points down, so (x, y) -> (-y, x))
+    if args.rotate:
+        polys = transform(polys, lambda x, y: (-y, x))
+
     # 1. scale (in SVG orientation, mm)
     x0, y0, x1, y1 = bbox(polys)
     w, h = x1 - x0, y1 - y0
@@ -235,9 +241,10 @@ def prepare(args) -> Job:
         ox, oy = args.offset
         polys = transform(polys, lambda x, y: (x - x0 + ox, y - y0 + oy))
 
-    # 3. SVG (u=right, v=down) to machine: X = along the mat, Y = across its width
+    # 3. mat as it lies in front of you (u = from the left edge, v = from the top) to machine:
+    #    X = along the mat, Y = across it from the right edge, where the blade head parks
     def to_machine(u, v):
-        mx, my = (u, v) if args.rotate else (v, u)
+        mx, my = v, MAX_Y / STEPS_PER_MM - u
         if args.flip_x:
             mx = MAX_X / STEPS_PER_MM - mx
         if args.flip_y:
@@ -300,14 +307,17 @@ def write_preview(job: Job, cmds: list[str], out: str):
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W + 20}mm" height="{H + 20}mm" '
              f'viewBox="-10 -10 {W + 20} {H + 20}">',
              f'<rect x="0" y="0" width="{W}" height="{H}" fill="#f4f1ea" stroke="#999" stroke-width="0.5"/>',
-             '<text x="0" y="-3" font-size="4" fill="#666">origin (0,0): blade start point</text>']
+             f'<text x="{W}" y="-3" font-size="4" fill="#666" text-anchor="end">'
+             'blade start point (0,0)</text>',
+             f'<circle cx="{W}" cy="0" r="1.2" fill="#e33"/>']
     pos = (0, 0)
     for c in cmds:
         k, *a = c.split()
         if k not in ("move", "draw"):
             continue
         x, y = int(a[0]), int(a[1])
-        x1, y1, x2, y2 = pos[1] * mm, pos[0] * mm, y * mm, x * mm
+        # machine Y runs from the right edge, X downwards
+        x1, y1, x2, y2 = W - pos[1] * mm, pos[0] * mm, W - y * mm, x * mm
         if k == "move":
             parts.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
                          f'stroke="#e33" stroke-width="0.25" stroke-dasharray="1,1"/>')
@@ -472,7 +482,7 @@ def add_job_args(p: argparse.ArgumentParser):
     p.add_argument("--absolute", action="store_true",
                    help="use the SVG coordinates as they are (handy with a 152x305 mm "
                         "Inkscape page as a mat template)")
-    p.add_argument("--rotate", action="store_true", help="rotate the design 90 degrees")
+    p.add_argument("--rotate", action="store_true", help="rotate the design a quarter turn clockwise")
     p.add_argument("--flip-x", action="store_true", help="mirror along the length of the mat")
     p.add_argument("--flip-y", action="store_true", help="mirror across the width of the mat")
     p.add_argument("--speed", type=int, default=100, help="lower = faster, 60..250 (default 100)")

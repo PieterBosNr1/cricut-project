@@ -63,6 +63,8 @@ python3 cricut.py send    --port /dev/ttyUSB0 "move 0 0"
 
 Laad de mat met de keypad (de toets rechtsonder is unload, die links ervan is load).
 
+Posities gelden op de mat zoals die vóór de machine ligt: `--offset` meet vanaf de linker- en bovenrand van de mat, en het ontwerp wordt gesneden zoals het er in de SVG uitziet. De meskop begint rechtsboven op de mat.
+
 **Belangrijke opties**
 
 | optie | betekenis |
@@ -70,7 +72,7 @@ Laad de mat met de keypad (de toets rechtsonder is unload, die links ervan is lo
 | `--width` / `--height` / `--scale` | schalen (mm of factor) |
 | `--offset X,Y` | positie op de mat in mm (standaard `5,5`) |
 | `--absolute` | SVG-coördinaten 1-op-1 gebruiken. Maak in Inkscape een pagina van 152 × 305 mm als mat-sjabloon |
-| `--rotate`, `--flip-x`, `--flip-y` | draaien en spiegelen |
+| `--rotate`, `--flip-x`, `--flip-y` | een kwartslag met de klok mee draaien, en spiegelen |
 | `--pressure` | 0 = maximaal, 1023 = minimaal. Standaard 400 |
 | `--speed` | lager = sneller. 100 is veilig, onder 60 gaan de motoren stappen missen |
 | `--passes N` | N keer snijden, voor dik materiaal |

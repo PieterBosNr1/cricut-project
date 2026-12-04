@@ -63,6 +63,8 @@ python3 cricut.py send    --port /dev/ttyUSB0 "move 0 0"
 
 Load the mat with the keypad (the bottom-right key is unload, the one to its left is load).
 
+Positions are on the mat as it lies in front of the machine: `--offset` is measured from the mat's left and top edges, and the design is cut the way it looks in the SVG. The blade head starts at the top right of the mat.
+
 **Important options**
 
 | option | meaning |
@@ -70,7 +72,7 @@ Load the mat with the keypad (the bottom-right key is unload, the one to its lef
 | `--width` / `--height` / `--scale` | scale (mm or factor) |
 | `--offset X,Y` | position on the mat in mm (default `5,5`), width first |
 | `--absolute` | use the SVG coordinates as they are. In Inkscape, make a 152 × 305 mm page as a mat template |
-| `--rotate`, `--flip-x`, `--flip-y` | rotate and mirror |
+| `--rotate`, `--flip-x`, `--flip-y` | rotate a quarter turn clockwise, and mirror |
 | `--pressure` | 0 = maximum, 1023 = minimum. Default 400 |
 | `--speed` | lower = faster. 100 is safe; below 60 the motors start skipping steps |
 | `--passes N` | cut N times, for thick material |
