@@ -1,6 +1,6 @@
 # Route B: Freecut-firmware
 
-Command-line tool om SVG-bestanden te snijden op een **Cricut Personal (CRV001)** met de open firmware **Freecut**.
+Command-line tool om SVG-bestanden te snijden op een **Cricut Personal (CRV001)** met de open firmware **Freecut** van de Freecut-auteurs (GPL v2, zie [Credits en licentie](#credits-en-licentie)).
 
 > ⚠️ Freecut flashen wist de originele firmware **permanent**. Cartridges werken daarna niet meer. Er is geen weg terug.
 
@@ -15,7 +15,7 @@ Je hebt nodig:
 ```bash
 # Linux:  sudo apt install gcc-avr avr-libc avrdude
 # macOS:  brew tap osx-cross/avr && brew install avr-gcc avrdude
-git clone https://github.com/kfix/freecut
+git clone https://github.com/kfix/Freecut   # fork van github.com/Arlet/Freecut (GPL v2)
 cd freecut
 make            # levert freecut.hex op (ATmega128, 16 MHz)
 ```
@@ -106,3 +106,28 @@ Ctrl-C tijdens het snijden tilt het mes op en stuurt de kop terug naar de oorspr
 ## Hoe het werkt
 
 SVG → (svgelements: transforms, units, alle vormen) → polylines in mm → schalen/plaatsen → ordenen → stappen (400/inch) → `move`/`draw`-regels. Na elke regel wacht de tool op de `>`-prompt van Freecut, zodat de wachtrij van 8 commando's niet overloopt. Coördinaten buiten het snijvlak (2400 × 4800 stappen) worden vooraf afgevangen, want de firmware negeert ze zonder foutmelding.
+
+## Credits en licentie
+
+**Freecut is niet mijn werk.** De firmware Freecut is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) en valt onder de **GNU General Public License versie 2**.
+
+- Origineel: <https://github.com/Arlet/Freecut>
+- Gebruikte fork: <https://github.com/kfix/Freecut>
+- Licentietekst: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (ongewijzigde kopie van hun `COPYRIGHT`)
+
+Wat in deze map van Freecut afgeleid is, valt ook onder GPL v2:
+
+| bestand | wat |
+|---|---|
+| `freecut.hex` | Freecut, gebouwd uit de bron hierboven met `freecut-avr-gcc-fix.patch` |
+| `freecut-avr-gcc-fix.patch` | kleine wijziging aan Freecut zodat het met een moderne avr-gcc bouwt (datum en uitleg staan bovenin) |
+
+De broncode van `freecut.hex` is de Freecut-bron hierboven plus deze patch.
+
+Alles daaromheen heb ik zelf gemaakt: `cricut.py`, de handleidingen, de afbeeldingen en de ontwerpen. `cricut.py` praat alleen via USB met de firmware en bevat geen Freecut-code.
+
+*Cricut is een handelsmerk van Provo Craft. Dit project heeft niets met Provo Craft te maken.*
+
+### Credits and license (English)
+
+**Freecut is not my work.** It was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU GPL version 2**: original <https://github.com/Arlet/Freecut>, fork used <https://github.com/kfix/Freecut>, license text in [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt). `freecut.hex` and `freecut-avr-gcc-fix.patch` are derived from Freecut and are GPL v2 as well; the source of `freecut.hex` is the Freecut source plus that patch. Everything else in this folder (`cricut.py`, the guides, images and designs) is my own work around it.

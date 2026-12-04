@@ -1,3 +1,10 @@
+Change to Freecut (https://github.com/kfix/Freecut, fork of https://github.com/Arlet/Freecut),
+Copyright 2010 <freecutfirmware@gmail.com>, licensed under the GNU GPL version 2.
+This patch is licensed under the GNU GPL version 2 as well; see FREECUT-COPYRIGHT.txt.
+
+Changed 2026-12-04: old AVR interrupt names (SIG_...) replaced by the current ones (..._vect),
+so Freecut builds with a modern avr-gcc. Nothing else changed.
+
 diff --git a/timer.c b/timer.c
 index 7caf8cc..17b9737 100644
 --- a/timer.c
