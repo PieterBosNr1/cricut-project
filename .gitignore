@@ -5,5 +5,3 @@ __pycache__/
 # Gegenereerde previews
 preview*.svg
 
-# Upstream-kloon van Freecut (eigen git-repo); zie cricut-python/README.md
-cricut-python/freecut/

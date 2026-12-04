@@ -10,27 +10,9 @@ Je hebt nodig:
 - een AVR-programmer (USBasp, AVRISP mkII, of een Arduino met de sketch *ArduinoISP*)
 - `avr-gcc`, `avr-libc` en `avrdude`
 
-**Firmware bouwen**
-
-```bash
-# Linux:  sudo apt install gcc-avr avr-libc avrdude
-# macOS:  brew tap osx-cross/avr && brew install avr-gcc avrdude
-git clone https://github.com/kfix/Freecut   # fork van github.com/Arlet/Freecut (GPL v2)
-cd freecut
-make            # levert freecut.hex op (ATmega128, 16 MHz)
-```
-
-**Al gebouwd:** `freecut.hex` in deze map is gebouwd met avr-gcc 7.3 en de patch `freecut-avr-gcc-fix.patch`. Die patch zet de oude interruptnamen (`SIG_…`) om naar de huidige (`…_vect`), anders bouwt Freecut niet met een moderne compiler. Zelf bouwen: kloon Freecut, `git apply ../freecut-avr-gcc-fix.patch`, dan `make`.
+**Firmware bouwen:** de broncode van Freecut staat in [`../freecut/`](../freecut/), met een bouwuitleg in [`../freecut/BOUWEN.md`](../freecut/BOUWEN.md) (English: [`BUILDING.md`](../freecut/BUILDING.md)). Een `make` daar levert precies deze `freecut.hex` op.
 
 **Alleen flashen?** Dan hoef je niets te installeren: `freecut.hex` staat al klaar en de Arduino IDE heeft zijn eigen avrdude. Zie [FLASHEN-MET-ARDUINO.md](FLASHEN-MET-ARDUINO.md) (English: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)).
-
-**macOS zonder Homebrew-tap, zelf bouwen:** installeer de AVR-compiler en avrdude via PlatformIO (`pio pkg install -g --tool platformio/toolchain-atmelavr --tool platformio/tool-avrdude`) en zet ze in je PATH voor `make` en `avrdude`:
-
-```bash
-export PATH=~/.platformio/packages/toolchain-atmelavr/bin:~/.platformio/packages/tool-avrdude:$PATH
-```
-
-Lukt `make` niet vanwege `-Werror` op een nieuwe compiler? Haal `-Werror` dan weg uit de `Makefile`.
 
 **Aansluiten.** Open de machine en zoek connector **J5** (de cartridgeconnector) op het moederbord.
 
@@ -111,18 +93,17 @@ SVG → (svgelements: transforms, units, alle vormen) → polylines in mm → sc
 
 **Freecut is niet mijn werk.** De firmware Freecut is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) en valt onder de **GNU General Public License versie 2**.
 
-- Origineel: <https://github.com/Arlet/Freecut>
-- Gebruikte fork: <https://github.com/kfix/Freecut>
+- Origineel: <https://github.com/Arlet/Freecut> (de fork <https://github.com/kfix/Freecut> is identiek)
+- Kopie met volledige geschiedenis in dit project: [`../freecut/`](../freecut/)
 - Licentietekst: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (ongewijzigde kopie van hun `COPYRIGHT`)
 
 Wat in deze map van Freecut afgeleid is, valt ook onder GPL v2:
 
 | bestand | wat |
 |---|---|
-| `freecut.hex` | Freecut, gebouwd uit de bron hierboven met `freecut-avr-gcc-fix.patch` |
-| `freecut-avr-gcc-fix.patch` | kleine wijziging aan Freecut zodat het met een moderne avr-gcc bouwt (datum en uitleg staan bovenin) |
+| `freecut.hex` | Freecut, gebouwd uit [`../freecut/`](../freecut/) (met een kleine aanpassing zodat het met een moderne avr-gcc bouwt, zie [`../freecut/BOUWEN.md`](../freecut/BOUWEN.md)) |
 
-De broncode van `freecut.hex` is de Freecut-bron hierboven plus deze patch.
+De broncode van `freecut.hex` staat in [`../freecut/`](../freecut/).
 
 Alles daaromheen heb ik zelf gemaakt: `cricut.py`, de handleidingen, de afbeeldingen en de ontwerpen. `cricut.py` praat alleen via USB met de firmware en bevat geen Freecut-code.
 
@@ -130,4 +111,4 @@ Alles daaromheen heb ik zelf gemaakt: `cricut.py`, de handleidingen, de afbeeldi
 
 ### Credits and license (English)
 
-**Freecut is not my work.** It was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU GPL version 2**: original <https://github.com/Arlet/Freecut>, fork used <https://github.com/kfix/Freecut>, license text in [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt). `freecut.hex` and `freecut-avr-gcc-fix.patch` are derived from Freecut and are GPL v2 as well; the source of `freecut.hex` is the Freecut source plus that patch. Everything else in this folder (`cricut.py`, the guides, images and designs) is my own work around it.
+**Freecut is not my work.** It was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU GPL version 2**: original <https://github.com/Arlet/Freecut> (the fork <https://github.com/kfix/Freecut> is identical), copy with full history in [`../freecut/`](../freecut/), license text in [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt). `freecut.hex` is built from Freecut and is GPL v2 as well; its source is in [`../freecut/`](../freecut/). Everything else in this folder (`cricut.py`, the guides, images and designs) is my own work around it.
