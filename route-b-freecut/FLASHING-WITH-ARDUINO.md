@@ -1,0 +1,184 @@
+# Flashing Freecut with an Arduino as the programmer
+
+*Nederlandse versie: [FLASHEN-MET-ARDUINO.md](FLASHEN-MET-ARDUINO.md)*
+
+Step-by-step plan for **this** Cricut Personal: motherboard "CRICUT Version P1, 28.09.06, Cognitive Devices", chip U1 labelled "Provo Craft 4106", crystal Y2 at 16.000 MHz.
+
+> ⚠️ Flashing erases the original firmware (v1.34) **permanently**. A backup will probably fail, because the chip is most likely read-protected.
+
+## Status
+
+| step | status |
+|---|---|
+| Machine opened, J5 found | ✅ |
+| `freecut.hex` built (ATmega128, 16 MHz, about 9 KB flash) | ✅ |
+| Arduino as programmer | ✅ |
+| Wiring | ✅ |
+| Signature test (`0x1e9702`) | ✅ |
+| Try a backup | ✅ protected, not usable |
+| Flash | ✅ |
+| `version` over USB | ✅ |
+
+---
+
+## 1. Where J5 is
+
+![Where J5 is on the motherboard](afbeeldingen/uitleg-1-waar-zit-j5.jpg)
+
+- **Location:** the black 10-pin header marked **J5**, below the large chip U1 and to the right of crystal Y2 (16.000). Along the edge of the board it says "to Cartridge & STK-500".
+- **Cable:** the grey ribbon cable to the cartridge slot was plugged in here. Leave it unplugged while flashing.
+- **Pin 1:** top row, far right, next to R80. That is also where the red wire of the ribbon cable was.
+
+```
+         J5  (top view, as in the photo)
+    9    7    5    3    1      ← row away from the board edge (pin 1 next to R80)
+   10    8    6    4    2      ← row along the board edge
+   ==== edge of the board ====
+```
+
+![J5 pins in the photo](afbeeldingen/uitleg-2-j5-pinnen.jpg)
+
+Only 5 pins are used:
+
+| J5 | signal | function |
+|---|---|---|
+| 1 | PDO | data out of the chip (to the programmer's MISO) |
+| 3 | SCK | clock |
+| 4 | PDI | data into the chip (from the programmer's MOSI) |
+| 5 | RESET | reset |
+| 6 | GND | ground |
+
+> 🚫 **Do not plug a standard 10-pin AVR ISP cable straight into J5**, even though it says "STK-500". The pinout is different. Use separate female-to-female jumper wires.
+
+## 2. Set up the Arduino as a programmer
+
+Do this with nothing connected to the Cricut yet. This plan assumes an Uno or Nano. A Mega or Leonardo uses different pins.
+
+1. Open the Arduino IDE and choose **File → Examples → 11.ArduinoISP → ArduinoISP**.
+2. Select your board and port, and upload. The status bar should say **"Done uploading."**
+3. **Only after the upload**, fit a **10 µF capacitor between RESET and GND** on the Arduino, with the minus leg (the stripe) to GND. This stops the Arduino from resetting itself when avrdude connects. Remove it when you want to upload other sketches again.
+
+![Capacitor between RESET and GND on an Uno and a Nano](afbeeldingen/uitleg-4-condensator.png)
+
+- **Uno:** in the short header along the bottom edge (IOREF · RESET · 3.3V · 5V · GND · GND · Vin). The long leg (+) goes into **RESET**, the short leg on the striped side (−) into **GND**.
+- **Nano:** **RST** and **GND** sit next to each other, on both sides of the board.
+- Do not fit it the wrong way round: the stripe (−) always goes to GND.
+
+## 3. Wiring
+
+Unplug both devices before wiring.
+
+![Wiring from the Arduino to J5](afbeeldingen/uitleg-3-bedrading-arduino.png)
+
+| Arduino | J5 | signal |
+|---|---|---|
+| D12 | 1 (top right, near R80) | PDO |
+| D13 | 3 (top, 2nd from right) | SCK |
+| D11 | 4 (bottom, 2nd from right) | PDI |
+| D10 | 5 (top middle) | RESET |
+| GND | 6 (bottom middle) | GND |
+
+**Do not connect the Arduino's 5V.** The Cricut is powered by its own supply.
+
+## 4. Set up avrdude
+
+You use the avrdude that came with the Arduino IDE. Put these lines at the top of your terminal session:
+
+```bash
+A=~/Library/Arduino15/packages/arduino/tools/avrdude/6.3.0-arduino17
+ls /dev/cu.usb*                              # find the Arduino's port
+PORT=/dev/cu.usbmodem831101                  # the number can change after replugging: check with ls
+avr() { "$A/bin/avrdude" -C "$A/etc/avrdude.conf" -c stk500v1 -P "$PORT" -b 19200 -p m128 "$@"; }
+cd ~/Documents/Projects/cricut-project/route-b-freecut
+```
+
+Does the folder in `A` not exist? Run `ls ~/Library/Arduino15/packages/arduino/tools/avrdude/` to see which version number is there and fill that in.
+
+`avr` is a small function, not a variable: in zsh (the Mac's default shell) a `avr` variable with spaces in it doesn't work.
+
+## 5. Signature test (read-only, changes nothing)
+
+1. Plug the Arduino into your Mac.
+2. Switch the Cricut on with its own power supply.
+3. Run:
+
+```bash
+avr
+```
+
+✅ Good: `Device signature = 0x1e9702 (probably m128)`
+
+| message | cause |
+|---|---|
+| `0x000000` or `0xffffff` | Wiring. Usually pins 1 and 4 are swapped, GND is missing, or the Cricut is off. |
+| `not in sync` / `programmer is not responding` | The capacitor is missing, the port is wrong, or ArduinoISP isn't on the Arduino. |
+| a different signature | Stop and ask first. It is not an ATmega128 then. |
+
+**Do not continue until you see `0x1e9702`.**
+
+## 6. Try a backup
+
+```bash
+cd ~/Documents/Projects/cricut-project/route-b-freecut
+avr -U flash:r:original-v1.34.hex:i
+avr -U eeprom:r:original-eeprom.hex:i
+```
+
+If the file is mostly `FF` or garbage, the chip is protected. That is normal and you can carry on.
+
+## 7. Flash
+
+```bash
+avr -U flash:w:freecut.hex:i
+```
+
+- Do **not** touch the fuses. There is deliberately no `-U lfuse`/`hfuse` in the command.
+- At 19200 baud this takes a minute or two. Don't disconnect anything while it runs.
+- avrdude checks the result itself after writing. You want to see `verified`.
+
+## 8. Check
+
+1. Switch the Cricut off and disconnect the Arduino. The cartridge cable can stay unplugged, because Freecut doesn't use it.
+2. Switch the Cricut on. It should beep, and the display shows `Freecut 0.1`.
+3. Connect the Cricut over USB and run (the first time, create a venv with pyserial):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
+python3 cricut.py ports
+python3 cricut.py send --port /dev/cu.usbserial-XXXX version
+```
+
+✅ Good: `Freecut version 0.1`
+
+## 9. First cut
+
+```bash
+python3 cricut.py preview design.svg --width 50
+python3 cricut.py cut design.svg --width 50 --pressure 700 --port /dev/cu.usbserial-XXXX
+```
+
+- **Loading the mat:** use the keypad. Bottom right is unload, the key to its left is load.
+- **Settings:** the dials no longer work under Freecut. Set pressure and speed with `--pressure` and `--speed`.
+- **First test:** cut a 50 mm square on printer paper and measure it.
+
+## Back to the original firmware?
+
+Not for this machine. On 4 December 2026 step 6 only returned garbage (a counting pattern `00 00 01 01 02 02 …`). The lock byte is `0x0C`, so the chip is read-protected. Measured fuses: lfuse `0x3F`, hfuse `0xD8`, efuse `0xFF`. Leave them alone.
+
+If you do get a usable backup on another machine, restore it like this:
+
+```bash
+avr -U flash:w:original-v1.34.hex:i
+```
+
+## Photos
+
+| file | what |
+|---|---|
+| `afbeeldingen/foto-moederbord-overzicht.jpg` | the whole motherboard with the ribbon cable to the cartridge slot |
+| `afbeeldingen/foto-moederbord-links.jpg` | the left half of the motherboard: U1, J5 and J10 |
+| `afbeeldingen/foto-chip-u1.jpg` | chip U1 (sticker "Provo Craft 4106", crystal Y2 16.000) |
+| `afbeeldingen/foto-j5-closeup.jpg` | close-up of J5 with the ribbon cable unplugged |
+| `afbeeldingen/uitleg-*.jpg/png` | annotated explanations (generated from the photos) |
+| `afbeeldingen/uitleg-4-condensator.png` (+ `.svg`) | where the 10 µF capacitor goes on an Uno or Nano |

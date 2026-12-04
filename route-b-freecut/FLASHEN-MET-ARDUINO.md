@@ -1,5 +1,7 @@
 # Freecut flashen met een Arduino als programmer
 
+*English version: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)*
+
 Stappenplan voor **deze** Cricut Personal: moederbord "CRICUT Version P1, 28.09.06, Cognitive Devices", chip U1 met het label "Provo Craft 4106", kristal Y2 van 16.000 MHz.
 
 > ⚠️ Flashen wist de originele firmware (v1.34) **permanent**. Een back-up lukt waarschijnlijk niet, omdat de chip vermoedelijk tegen uitlezen beveiligd is.
@@ -9,13 +11,13 @@ Stappenplan voor **deze** Cricut Personal: moederbord "CRICUT Version P1, 28.09.
 | stap | status |
 |---|---|
 | Machine open, J5 gevonden | ✅ |
-| `freecut/freecut.hex` gebouwd (ATmega128, 16 MHz, ca. 9 KB flash) | ✅ |
-| Arduino als programmer | ⬜ |
-| Bedrading | ⬜ |
-| Signature-test (`0x1e9702`) | ⬜ |
-| Back-up proberen | ⬜ |
-| Flashen | ⬜ |
-| `version` via USB | ⬜ |
+| `freecut.hex` gebouwd (ATmega128, 16 MHz, ca. 9 KB flash) | ✅ |
+| Arduino als programmer | ✅ |
+| Bedrading | ✅ |
+| Signature-test (`0x1e9702`) | ✅ |
+| Back-up proberen | ✅ beveiligd, niet bruikbaar |
+| Flashen | ✅ |
+| `version` via USB | ✅ |
 
 ---
 
@@ -56,6 +58,12 @@ Doe dit met nog niets aangesloten op de Cricut. Dit plan gaat uit van een Uno of
 2. Kies je board en poort, en upload.
 3. Zet **pas na de upload** een **condensator van 10 µF tussen RESET en GND** op de Arduino, met het minpootje (de streep) aan GND. Zo reset de Arduino zichzelf niet als avrdude verbinding maakt. Haal hem weg als je later weer sketches wilt uploaden.
 
+![Condensator tussen RESET en GND op een Uno en een Nano](afbeeldingen/uitleg-4-condensator.png)
+
+- **Uno:** in de korte header langs de onderrand (IOREF · RESET · 3.3V · 5V · GND · GND · Vin). Het lange pootje (+) gaat in **RESET**, het korte pootje aan de kant van de streep (−) in **GND**.
+- **Nano:** **RST** en **GND** zitten naast elkaar, aan beide kanten van het board.
+- Zet hem niet omgekeerd: de streep (−) moet altijd aan GND.
+
 ## 3. Bedrading
 
 Haal bij allebei de stekker eruit voordat je bedraadt.
@@ -74,16 +82,19 @@ Haal bij allebei de stekker eruit voordat je bedraadt.
 
 ## 4. avrdude klaarzetten
 
-Je gebruikt de avrdude van PlatformIO (zie `README.md`). Zet deze regels bovenaan in je terminalsessie:
+Je gebruikt de avrdude die met de Arduino IDE is meegekomen. Zet deze regels bovenaan in je terminalsessie:
 
 ```bash
-export PATH=~/.platformio/packages/toolchain-atmelavr/bin:~/.platformio/packages/tool-avrdude:$PATH
-ls /dev/cu.usbmodem* /dev/cu.usbserial*      # poort van de Arduino zoeken
-PORT=/dev/cu.usbmodemXXXX                    # invullen
-AVR="avrdude -C $HOME/.platformio/packages/tool-avrdude/avrdude.conf -c stk500v1 -P $PORT -b 19200 -p m128"
+A=~/Library/Arduino15/packages/arduino/tools/avrdude/6.3.0-arduino17
+ls /dev/cu.usb*                              # poort van de Arduino zoeken
+PORT=/dev/cu.usbmodem831101                  # nummer verandert soms na opnieuw insteken: check met ls
+avr() { "$A/bin/avrdude" -C "$A/etc/avrdude.conf" -c stk500v1 -P "$PORT" -b 19200 -p m128 "$@"; }
+cd ~/Documents/Projects/cricut-project/route-b-freecut
 ```
 
-Krijg je de melding dat `avrdude.conf` niet bestaat? Laat dan het stuk `-C …avrdude.conf` weg.
+Bestaat de map van `A` niet? Kijk dan met `ls ~/Library/Arduino15/packages/arduino/tools/avrdude/` welk versienummer er staat en vul dat in.
+
+`avr` is een kleine functie en geen variabele: in zsh (de standaard-shell op de Mac) werkt `avr` met spaties erin niet.
 
 ## 5. Signature-test (leest alleen, verandert niets)
 
@@ -92,7 +103,7 @@ Krijg je de melding dat `avrdude.conf` niet bestaat? Laat dan het stuk `-C …av
 3. Draai:
 
 ```bash
-$AVR
+avr
 ```
 
 ✅ Goed: `Device signature = 0x1e9702 (probably m128)`
@@ -108,9 +119,9 @@ $AVR
 ## 6. Back-up proberen
 
 ```bash
-cd ~/Documents/Prive/Projects/Cricut-project/route-b-freecut
-$AVR -U flash:r:original-v1.34.hex:i
-$AVR -U eeprom:r:original-eeprom.hex:i
+cd ~/Documents/Projects/cricut-project/route-b-freecut
+avr -U flash:r:original-v1.34.hex:i
+avr -U eeprom:r:original-eeprom.hex:i
 ```
 
 Bestaat het bestand vooral uit `FF` of onzin, dan is de chip beveiligd. Dat is normaal en je kunt gewoon door.
@@ -118,7 +129,7 @@ Bestaat het bestand vooral uit `FF` of onzin, dan is de chip beveiligd. Dat is n
 ## 7. Flashen
 
 ```bash
-$AVR -U flash:w:freecut/freecut.hex:i
+avr -U flash:w:freecut.hex:i
 ```
 
 - Raak de fuses **niet** aan. Er staat bewust geen `-U lfuse`/`hfuse` in het commando.
@@ -128,10 +139,12 @@ $AVR -U flash:w:freecut/freecut.hex:i
 ## 8. Controleren
 
 1. Zet de Cricut uit en haal de Arduino los. De cartridgekabel mag los blijven, want Freecut gebruikt hem niet.
-2. Zet de Cricut aan. Hij hoort te piepen. Er is geen scherm, dus je ziet geen melding.
-3. Verbind de Cricut met USB en draai:
+2. Zet de Cricut aan. Hij hoort te piepen, en op het display staat `Freecut 0.1`.
+3. Verbind de Cricut met USB en draai (de eerste keer maak je een venv met pyserial):
 
 ```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
 python3 cricut.py ports
 python3 cricut.py send --port /dev/cu.usbserial-XXXX version
 ```
@@ -151,10 +164,12 @@ python3 cricut.py cut ontwerp.svg --width 50 --pressure 700 --port /dev/cu.usbse
 
 ## Terug naar de originele firmware?
 
-Dat kan alleen als stap 6 een bruikbaar `original-v1.34.hex` opleverde:
+Niet voor deze machine. Op 4 december 2026 gaf stap 6 alleen onzin terug (een oplopend patroon `00 00 01 01 02 02 …`). De lock-byte is `0x0C`, dus de chip is tegen uitlezen beveiligd. Gemeten fuses: lfuse `0x3F`, hfuse `0xD8`, efuse `0xFF`. Raak die niet aan.
+
+Heb je bij een andere machine wél een bruikbare back-up, dan zet je die zo terug:
 
 ```bash
-$AVR -U flash:w:original-v1.34.hex:i
+avr -U flash:w:original-v1.34.hex:i
 ```
 
 ## Foto's
@@ -166,3 +181,4 @@ $AVR -U flash:w:original-v1.34.hex:i
 | `afbeeldingen/foto-chip-u1.jpg` | de chip U1 (sticker "Provo Craft 4106", kristal Y2 16.000) |
 | `afbeeldingen/foto-j5-closeup.jpg` | close-up van J5 met de lintkabel los |
 | `afbeeldingen/uitleg-*.jpg/png` | geannoteerde uitleg (gegenereerd uit de foto's) |
+| `afbeeldingen/uitleg-4-condensator.png` (+ `.svg`) | waar de 10 µF-condensator op een Uno of Nano komt |

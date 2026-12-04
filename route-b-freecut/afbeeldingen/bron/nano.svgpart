@@ -1,0 +1,49 @@
+  <!-- ================= NANO ================= -->
+  <text x="1060" y="125" text-anchor="middle" font-size="24" font-weight="bold" fill="#222">Arduino Nano</text>
+  <rect x="955" y="145" width="70" height="45" rx="4" fill="#b8b8b8" stroke="#888"/>
+  <text x="990" y="173" text-anchor="middle" font-size="14" fill="#333">USB</text>
+  <rect x="900" y="185" width="180" height="440" rx="8" fill="#1f5fa8"/>
+  <rect x="955" y="370" width="70" height="70" rx="3" fill="#222" transform="rotate(45 990 405)"/>
+  <!-- left column pins -->
+  <g fill="#d4af37">
+    <rect x="913" y="204" width="12" height="12"/><rect x="913" y="232" width="12" height="12"/><rect x="913" y="260" width="12" height="12"/>
+    <rect x="913" y="288" width="12" height="12"/><rect x="913" y="316" width="12" height="12"/><rect x="913" y="344" width="12" height="12"/>
+    <rect x="913" y="372" width="12" height="12"/><rect x="913" y="400" width="12" height="12"/><rect x="913" y="428" width="12" height="12"/>
+    <rect x="913" y="456" width="12" height="12"/><rect x="913" y="484" width="12" height="12"/><rect x="913" y="512" width="12" height="12"/>
+    <rect x="913" y="540" width="12" height="12"/><rect x="913" y="568" width="12" height="12"/><rect x="913" y="596" width="12" height="12"/>
+  </g>
+  <g font-size="12" fill="#fff">
+    <text x="930" y="215">D13</text><text x="930" y="243">3V3</text><text x="930" y="271">REF</text>
+    <text x="930" y="299">A0</text><text x="930" y="327">A1</text><text x="930" y="355">A2</text>
+    <text x="930" y="383">A3</text><text x="930" y="411">A4</text><text x="930" y="439">A5</text>
+    <text x="930" y="467">A6</text><text x="930" y="495">A7</text><text x="930" y="523">5V</text>
+    <text x="930" y="551">RST</text><text x="930" y="579">GND</text><text x="930" y="607">VIN</text>
+  </g>
+  <!-- right column pins -->
+  <g fill="#d4af37">
+    <rect x="1055" y="204" width="12" height="12"/><rect x="1055" y="232" width="12" height="12"/><rect x="1055" y="260" width="12" height="12"/>
+    <rect x="1055" y="288" width="12" height="12"/><rect x="1055" y="316" width="12" height="12"/><rect x="1055" y="344" width="12" height="12"/>
+    <rect x="1055" y="372" width="12" height="12"/><rect x="1055" y="400" width="12" height="12"/><rect x="1055" y="428" width="12" height="12"/>
+    <rect x="1055" y="456" width="12" height="12"/><rect x="1055" y="484" width="12" height="12"/><rect x="1055" y="512" width="12" height="12"/>
+    <rect x="1055" y="540" width="12" height="12"/><rect x="1055" y="568" width="12" height="12"/><rect x="1055" y="596" width="12" height="12"/>
+  </g>
+  <g font-size="12" fill="#fff" text-anchor="end">
+    <text x="1050" y="215">D12</text><text x="1050" y="243">D11</text><text x="1050" y="271">D10</text>
+    <text x="1050" y="299">D9</text><text x="1050" y="327">D8</text><text x="1050" y="355">D7</text>
+    <text x="1050" y="383">D6</text><text x="1050" y="411">D5</text><text x="1050" y="439">D4</text>
+    <text x="1050" y="467">D3</text><text x="1050" y="495">D2</text>
+    <text x="1050" y="523" fill="#ffd54a" font-weight="bold">GND</text>
+    <text x="1050" y="551" fill="#ffd54a" font-weight="bold">RST</text>
+    <text x="1050" y="579">RX0</text><text x="1050" y="607">TX1</text>
+  </g>
+  <circle cx="1061" cy="518" r="12" fill="none" stroke="#ff3b30" stroke-width="4"/>
+  <circle cx="1061" cy="546" r="12" fill="none" stroke="#ff3b30" stroke-width="4"/>
+  <!-- legs + capacitor lying sideways, stripe on top (= minus, GND side) -->
+  <polyline points="1061,518 1150,518" fill="none" stroke="#9a9a9a" stroke-width="5" stroke-linecap="round"/>
+  <polyline points="1061,546 1150,546" fill="none" stroke="#9a9a9a" stroke-width="5" stroke-linecap="round"/>
+  <use href="#cap" transform="translate(1150 532) rotate(-90)"/>
+  <text x="1150" y="470" font-size="18" fill="#222" font-weight="bold">− leg (stripe) → GND</text>
+  <text x="1150" y="610" font-size="18" fill="#222" font-weight="bold">+ leg (long) → RST</text>
+  <text x="1060" y="680" text-anchor="middle" font-size="16" fill="#555">On a Nano, RST and GND sit next to each other</text>
+  <text x="1060" y="702" text-anchor="middle" font-size="16" fill="#555">(either side works; check the print on your board)</text>
+</svg>
