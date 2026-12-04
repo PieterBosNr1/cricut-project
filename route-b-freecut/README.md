@@ -22,7 +22,9 @@ make            # levert freecut.hex op (ATmega128, 16 MHz)
 
 **Al gebouwd:** `freecut.hex` in deze map is gebouwd met avr-gcc 7.3 en de patch `freecut-avr-gcc-fix.patch`. Die patch zet de oude interruptnamen (`SIG_…`) om naar de huidige (`…_vect`), anders bouwt Freecut niet met een moderne compiler. Zelf bouwen: kloon Freecut, `git apply ../freecut-avr-gcc-fix.patch`, dan `make`.
 
-**macOS zonder Homebrew-tap:** de AVR-compiler en avrdude van PlatformIO zijn al geïnstalleerd (`pio pkg install -g --tool platformio/toolchain-atmelavr --tool platformio/tool-avrdude`). Zet ze in je PATH voor `make` en `avrdude`:
+**Alleen flashen?** Dan hoef je niets te installeren: `freecut.hex` staat al klaar en de Arduino IDE heeft zijn eigen avrdude. Zie [FLASHEN-MET-ARDUINO.md](FLASHEN-MET-ARDUINO.md) (English: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)).
+
+**macOS zonder Homebrew-tap, zelf bouwen:** installeer de AVR-compiler en avrdude via PlatformIO (`pio pkg install -g --tool platformio/toolchain-atmelavr --tool platformio/tool-avrdude`) en zet ze in je PATH voor `make` en `avrdude`:
 
 ```bash
 export PATH=~/.platformio/packages/toolchain-atmelavr/bin:~/.platformio/packages/tool-avrdude:$PATH
@@ -53,6 +55,8 @@ Daarna piept de machine en staat er `Freecut v0.1` op het scherm.
 ## 2. Tool installeren
 
 ```bash
+python3 -m venv .venv               # eenmalig
+source .venv/bin/activate           # elke nieuwe terminal
 pip install -r requirements.txt     # svgelements + pyserial
 python3 cricut.py ports             # zoek de poort van de Cricut
 ```
