@@ -15,7 +15,7 @@ Deze map bevat de broncode van **Freecut**, de open firmware die op de Cricut Pe
 | datum | bestanden | wat |
 |---|---|---|
 | 2026-12-04 | `timer.c`, `usb.c` | oude interruptnamen (`SIG_…`) vervangen door de huidige (`…_vect`), anders bouwt het niet met een moderne avr-gcc. In beide bestanden staat bovenin een notitie. |
-| 2026-12-04 | `.gitignore`, `BOUWEN.md`, `BUILDING.md` | nieuw: build-uitvoer negeren en deze uitleg |
+| 2026-12-04 | `.gitignore`, `BUILDING-nl.md`, `BUILDING.md` | nieuw: build-uitvoer negeren en deze uitleg |
 
 Verder is alles ongewijzigd. Het precieze verschil zie je met `git log -p -- freecut`.
 
@@ -55,7 +55,7 @@ Met avr-gcc 7.3.0 (Arduino IDE) is dat op 4 december 2026 gecontroleerd. Een and
 
 ## Flashen
 
-Volg [`../cricut-python/FLASHEN-MET-ARDUINO.md`](../cricut-python/FLASHEN-MET-ARDUINO.md). Wil je je eigen build flashen in plaats van de meegeleverde, gebruik dan in stap 7:
+Volg [`../cricut-python/FLASHING-WITH-ARDUINO-nl.md`](../cricut-python/FLASHING-WITH-ARDUINO-nl.md). Wil je je eigen build flashen in plaats van de meegeleverde, gebruik dan in stap 7:
 
 ```bash
 avr -U flash:w:../freecut/freecut.hex:i

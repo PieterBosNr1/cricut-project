@@ -1,21 +1,21 @@
 # Cricut Personal (CRV001) project
 
-Een Cricut Personal die met de open firmware **Freecut** vanaf een Mac SVG-bestanden snijdt.
+*Nederlandse versie: [README-nl.md](README-nl.md)*
 
-| map | wat | status |
+A Cricut Personal that cuts SVG files from a Mac, running the open firmware **Freecut**.
+
+| folder | what | status |
 |---|---|---|
-| `cricut-python/` | Freecut geflasht via een Arduino Uno, snijtool `cricut.py`, ontwerpen | ✅ werkt, getest op karton 0,3 mm |
-| `freecut/` | broncode van de firmware Freecut (kopie met geschiedenis, niet mijn werk, GPL v2) | ✅ bouwt, identiek aan de geflashte versie |
+| `cricut-python/` | Freecut flashed with an Arduino Uno, the cutting tool `cricut.py`, designs | ✅ works, tested on 0.3 mm cardstock |
+| `freecut/` | source of the Freecut firmware (copy with history, not my work, GPL v2) | ✅ builds, identical to the flashed version |
 
-- Flashen en eerste snede: `cricut-python/FLASHEN-MET-ARDUINO.md` (English: `FLASHING-WITH-ARDUINO.md`)
-- Snijtool: `cricut-python/README.md`
-- Firmware bouwen: `freecut/BOUWEN.md` (English: `freecut/BUILDING.md`)
-- Testvormen: `cricut-python/test-vierkant.svg` (vierkant) en `test-F.svg` (asymmetrisch, om spiegelen en draaien te controleren)
+- Flashing and first cut: `cricut-python/FLASHING-WITH-ARDUINO.md`
+- Cutting tool: `cricut-python/README.md`
+- Building the firmware: `freecut/BUILDING.md`
+- Test shapes: `cricut-python/test-vierkant.svg` (square) and `test-F.svg` (asymmetric, to check mirroring and rotation)
 
-De eerdere route A (originele firmware v1.34 via het libcutter-protocol) is niet meer nodig: de originele firmware is vervangen door Freecut. Die code staat nog in de git-geschiedenis (commit `0440443`).
+The earlier route A (original firmware v1.34 via the libcutter protocol) is no longer needed: the original firmware has been replaced by Freecut. That code is still in the git history (commit `0440443`).
 
 ## Credits
 
-De firmware **Freecut** is niet mijn werk: die is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;, <https://github.com/Arlet/Freecut>, kopie in [`freecut/`](freecut/)) en valt onder de GNU GPL versie 2. Ik heb alleen de spullen eromheen gemaakt: de snijtool, de handleidingen, de afbeeldingen en de ontwerpen. Zie [cricut-python/README.md](cricut-python/README.md#credits-en-licentie).
-
-*Freecut is not my work; it is by the Freecut authors and licensed under the GNU GPL v2. I only built the tooling and documentation around it.*
+The **Freecut** firmware is not my work: it was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;, <https://github.com/Arlet/Freecut>, copy in [`freecut/`](freecut/)) and is licensed under the GNU GPL version 2. I only made the things around it: the cutting tool, the guides, the images and the designs. See [cricut-python/README.md](cricut-python/README.md#credits-and-license).

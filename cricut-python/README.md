@@ -1,22 +1,24 @@
-# Cricut snijden met Python (Freecut)
+# Cutting with a Cricut from Python (Freecut)
 
-Command-line tool om SVG-bestanden te snijden op een **Cricut Personal (CRV001)** met de open firmware **Freecut** van de Freecut-auteurs (GPL v2, zie [Credits en licentie](#credits-en-licentie)).
+*Nederlandse versie: [README-nl.md](README-nl.md)*
 
-> ⚠️ Freecut flashen wist de originele firmware **permanent**. Cartridges werken daarna niet meer. Er is geen weg terug.
+Command-line tool to cut SVG files on a **Cricut Personal (CRV001)** running the open firmware **Freecut** by the Freecut authors (GPL v2, see [Credits and license](#credits-and-license)).
 
-## 1. Freecut flashen (eenmalig)
+> ⚠️ Flashing Freecut erases the original firmware **permanently**. Cartridges no longer work afterwards. There is no way back.
 
-Je hebt nodig:
-- een AVR-programmer (USBasp, AVRISP mkII, of een Arduino met de sketch *ArduinoISP*)
-- `avr-gcc`, `avr-libc` en `avrdude`
+## 1. Flash Freecut (once)
 
-**Firmware bouwen:** de broncode van Freecut staat in [`../freecut/`](../freecut/), met een bouwuitleg in [`../freecut/BOUWEN.md`](../freecut/BOUWEN.md) (English: [`BUILDING.md`](../freecut/BUILDING.md)). Een `make` daar levert precies deze `freecut.hex` op.
+You need:
+- an AVR programmer (USBasp, AVRISP mkII, or an Arduino running the *ArduinoISP* sketch)
+- `avr-gcc`, `avr-libc` and `avrdude`
 
-**Alleen flashen?** Dan hoef je niets te installeren: `freecut.hex` staat al klaar en de Arduino IDE heeft zijn eigen avrdude. Zie [FLASHEN-MET-ARDUINO.md](FLASHEN-MET-ARDUINO.md) (English: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)).
+**Building the firmware:** the Freecut source is in [`../freecut/`](../freecut/), with build instructions in [`../freecut/BUILDING.md`](../freecut/BUILDING.md). Running `make` there produces exactly this `freecut.hex`.
 
-**Aansluiten.** Open de machine en zoek connector **J5** (de cartridgeconnector) op het moederbord.
+**Only flashing?** Then you don't need to install anything: `freecut.hex` is ready, and the Arduino IDE has its own avrdude. See [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md).
 
-| J5 | AVR-programmer |
+**Connecting.** Open the machine and find connector **J5** (the cartridge connector) on the motherboard.
+
+| J5 | AVR programmer |
 |----|-----|
 | 1  | PDO (→ MISO) |
 | 3  | SCK |
@@ -24,91 +26,88 @@ Je hebt nodig:
 | 5  | RESET |
 | 6  | GND |
 
-Let op: de ATmega128 programmeert via de PDI/PDO-pinnen, niet via MOSI/MISO. Daarom gaat PDO naar MISO en PDI naar MOSI van je programmer. De Cricut moet tijdens het flashen aan staan, met zijn eigen voeding.
+Note: the ATmega128 is programmed through its PDI/PDO pins, not MOSI/MISO. That's why PDO goes to the programmer's MISO and PDI to its MOSI. The Cricut must be switched on during flashing, on its own power supply.
 
-**Flashen** (voorbeeld met USBasp):
+**Flashing** (example with a USBasp):
 
 ```bash
 avrdude -c usbasp -p m128 -U flash:w:freecut.hex:i
 ```
 
-Daarna piept de machine en staat er `Freecut v0.1` op het scherm.
+Afterwards the machine beeps and the display shows `Freecut v0.1`.
 
-## 2. Tool installeren
+## 2. Install the tool
 
 ```bash
-python3 -m venv .venv               # eenmalig
-source .venv/bin/activate           # elke nieuwe terminal
-pip install -r requirements.txt     # svgelements + pyserial
-python3 cricut.py ports             # zoek de poort van de Cricut
+python3 -m venv .venv               # once
+source .venv/bin/activate           # every new terminal
+pip install -r requirements.txt     # svgelements + pyserial (+ shapely for the design scripts)
+python3 cricut.py ports             # find the Cricut's port
 ```
 
-- Linux: meestal `/dev/ttyUSB0`. Zet jezelf in de groep `dialout`: `sudo usermod -aG dialout $USER`
-- macOS: `/dev/tty.usbserial-…`
-- Windows: `COM3` of vergelijkbaar
+- Linux: usually `/dev/ttyUSB0`. Add yourself to the `dialout` group: `sudo usermod -aG dialout $USER`
+- macOS: `/dev/cu.usbserial-…`
+- Windows: `COM3` or similar
 
-## 3. Gebruik
+## 3. Usage
 
 ```bash
-python3 cricut.py info    ontwerp.svg --width 80          # formaat, aantal paden, geschatte tijd
-python3 cricut.py preview ontwerp.svg --width 80          # schrijft preview.svg van de mat
-python3 cricut.py cut     ontwerp.svg --width 80 --port /dev/ttyUSB0
-python3 cricut.py cut     ontwerp.svg --dry-run job.txt   # alleen commando's wegschrijven
-python3 cricut.py run     job.txt --port /dev/ttyUSB0     # commandobestand uitvoeren
-python3 cricut.py shell   --port /dev/ttyUSB0             # handmatig: move 400 400, draw 800 400, ...
+python3 cricut.py info    design.svg --width 80          # size, number of paths, estimated time
+python3 cricut.py preview design.svg --width 80          # writes preview.svg of the mat
+python3 cricut.py cut     design.svg --width 80 --port /dev/ttyUSB0
+python3 cricut.py cut     design.svg --dry-run job.txt   # only write the commands to a file
+python3 cricut.py run     job.txt --port /dev/ttyUSB0    # run a command file
+python3 cricut.py shell   --port /dev/ttyUSB0            # manual: move 400 400, draw 800 400, ...
 python3 cricut.py send    --port /dev/ttyUSB0 "move 0 0"
 ```
 
-Laad de mat met de keypad (de toets rechtsonder is unload, die links ervan is load).
+Load the mat with the keypad (the bottom-right key is unload, the one to its left is load).
 
-**Belangrijke opties**
+**Important options**
 
-| optie | betekenis |
+| option | meaning |
 |---|---|
-| `--width` / `--height` / `--scale` | schalen (mm of factor) |
-| `--offset X,Y` | positie op de mat in mm (standaard `5,5`) |
-| `--absolute` | SVG-coördinaten 1-op-1 gebruiken. Maak in Inkscape een pagina van 152 × 305 mm als mat-sjabloon |
-| `--rotate`, `--flip-x`, `--flip-y` | draaien en spiegelen |
-| `--pressure` | 0 = maximaal, 1023 = minimaal. Standaard 400 |
-| `--speed` | lager = sneller. 100 is veilig, onder 60 gaan de motoren stappen missen |
-| `--passes N` | N keer snijden, voor dik materiaal |
-| `--overcut mm` | een stukje doorsnijden bij gesloten vormen, zodat ze echt loskomen |
-| `--unload` | mat uitrollen na afloop |
+| `--width` / `--height` / `--scale` | scale (mm or factor) |
+| `--offset X,Y` | position on the mat in mm (default `5,5`), width first |
+| `--absolute` | use the SVG coordinates as they are. In Inkscape, make a 152 × 305 mm page as a mat template |
+| `--rotate`, `--flip-x`, `--flip-y` | rotate and mirror |
+| `--pressure` | 0 = maximum, 1023 = minimum. Default 400 |
+| `--speed` | lower = faster. 100 is safe; below 60 the motors start skipping steps |
+| `--passes N` | cut N times, for thick material |
+| `--overcut mm` | cut a little past the start of closed shapes, so they really come loose |
+| `--simplify mm` | drop points that deviate less than this many mm, for a smooth cutting line (default 0.05) |
+| `--unload` | roll the mat out afterwards |
 
-Ctrl-C tijdens het snijden tilt het mes op en stuurt de kop terug naar de oorsprong. De **STOP**-knop op de machine werkt ook.
+Ctrl-C while cutting lifts the blade and sends the head back to the origin. The **STOP** key on the machine works too.
 
 ## Tips
 
-- **Tekst** in Inkscape eerst omzetten met *Pad → Object naar pad*.
-- **Plaatjes (AI, PNG)** omzetten met *Pad → Bitmap overtrekken*. Kies een zwart-wit silhouet.
-- De tool snijdt binnenvormen (gaten) eerst en buitencontouren als laatste, zodat het werkstuk niet verschuift.
-- Kalibreren: snij een vierkant van 50 mm en meet het na. Wijkt het af, pas dan `STEPS_PER_INCH` aan bovenin `cricut.py`. Staat het gespiegeld, gebruik dan `--flip-x` of `--flip-y`.
-- Begin met lage druk (bijv. `--pressure 700`) op printpapier en verhoog geleidelijk.
+- **Text** in Inkscape: convert it first with *Path → Object to Path*.
+- **Images (AI, PNG)**: convert them with *Path → Trace Bitmap*. Choose a black-and-white silhouette.
+- The tool cuts inner shapes (holes) first and outer outlines last, so the work doesn't shift.
+- Calibrating: cut a 50 mm square and measure it. If it's off, adjust `STEPS_PER_INCH` at the top of `cricut.py`. If it's mirrored, use `--flip-x` or `--flip-y`.
+- Start with light pressure (e.g. `--pressure 700`) on printer paper and increase gradually. Settings measured on this machine are in step 9 of [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md).
 
-## Hoe het werkt
+## How it works
 
-SVG → (svgelements: transforms, units, alle vormen) → polylines in mm → schalen/plaatsen → ordenen → stappen (400/inch) → `move`/`draw`-regels. Na elke regel wacht de tool op de `>`-prompt van Freecut, zodat de wachtrij van 8 commando's niet overloopt. Coördinaten buiten het snijvlak (2400 × 4800 stappen) worden vooraf afgevangen, want de firmware negeert ze zonder foutmelding.
+SVG → (svgelements: transforms, units, all shapes) → polylines in mm → scale/place → order → steps (400/inch) → `move`/`draw` lines. The tool keeps a few lines in transit (at most 96 bytes, under Freecut's 128-byte input buffer). Freecut lifts the blade as soon as its 8-command queue is empty, so this keeps the blade down along a line. Coordinates outside the cutting area (2400 × 4800 steps) are caught beforehand, because the firmware ignores them without an error.
 
-## Credits en licentie
+## Credits and license
 
-**Freecut is niet mijn werk.** De firmware Freecut is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) en valt onder de **GNU General Public License versie 2**.
+**Freecut is not my work.** The Freecut firmware was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU General Public License version 2**.
 
-- Origineel: <https://github.com/Arlet/Freecut> (de fork <https://github.com/kfix/Freecut> is identiek)
-- Kopie met volledige geschiedenis in dit project: [`../freecut/`](../freecut/)
-- Licentietekst: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (ongewijzigde kopie van hun `COPYRIGHT`)
+- Original: <https://github.com/Arlet/Freecut> (the fork <https://github.com/kfix/Freecut> is identical)
+- Copy with full history in this project: [`../freecut/`](../freecut/)
+- License text: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (unchanged copy of their `COPYRIGHT`)
 
-Wat in deze map van Freecut afgeleid is, valt ook onder GPL v2:
+What in this folder is derived from Freecut is GPL v2 as well:
 
-| bestand | wat |
+| file | what |
 |---|---|
-| `freecut.hex` | Freecut, gebouwd uit [`../freecut/`](../freecut/) (met een kleine aanpassing zodat het met een moderne avr-gcc bouwt, zie [`../freecut/BOUWEN.md`](../freecut/BOUWEN.md)) |
+| `freecut.hex` | Freecut, built from [`../freecut/`](../freecut/) (with a small change so it builds with a modern avr-gcc, see [`../freecut/BUILDING.md`](../freecut/BUILDING.md)) |
 
-De broncode van `freecut.hex` staat in [`../freecut/`](../freecut/).
+The source of `freecut.hex` is in [`../freecut/`](../freecut/).
 
-Alles daaromheen heb ik zelf gemaakt: `cricut.py`, de handleidingen, de afbeeldingen en de ontwerpen. `cricut.py` praat alleen via USB met de firmware en bevat geen Freecut-code.
+Everything around it is my own work: `cricut.py`, the guides, the images and the designs. `cricut.py` only talks to the firmware over USB and contains no Freecut code.
 
-*Cricut is een handelsmerk van Provo Craft. Dit project heeft niets met Provo Craft te maken.*
-
-### Credits and license (English)
-
-**Freecut is not my work.** It was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU GPL version 2**: original <https://github.com/Arlet/Freecut> (the fork <https://github.com/kfix/Freecut> is identical), copy with full history in [`../freecut/`](../freecut/), license text in [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt). `freecut.hex` is built from Freecut and is GPL v2 as well; its source is in [`../freecut/`](../freecut/). Everything else in this folder (`cricut.py`, the guides, images and designs) is my own work around it.
+*Cricut is a trademark of Provo Craft. This project has nothing to do with Provo Craft.*

@@ -1,6 +1,6 @@
 # Flashing Freecut with an Arduino as the programmer
 
-*Nederlandse versie: [FLASHEN-MET-ARDUINO.md](FLASHEN-MET-ARDUINO.md)*
+*Nederlandse versie: [FLASHING-WITH-ARDUINO-nl.md](FLASHING-WITH-ARDUINO-nl.md)*
 
 Step-by-step plan for **this** Cricut Personal: motherboard "CRICUT Version P1, 28.09.06, Cognitive Devices", chip U1 labelled "Provo Craft 4106", crystal Y2 at 16.000 MHz.
 

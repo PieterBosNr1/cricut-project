@@ -1,6 +1,6 @@
 # Building Freecut
 
-*Nederlandse versie: [BOUWEN.md](BOUWEN.md)*
+*Nederlandse versie: [BUILDING-nl.md](BUILDING-nl.md)*
 
 This folder holds the source of **Freecut**, the open firmware running on the Cricut Personal. This file adds to Freecut's own [`README`](README), which explains what Freecut is, its commands and the J5 pinout. Here you'll find how to build, check and change it on this Mac.
 
@@ -15,7 +15,7 @@ This folder holds the source of **Freecut**, the open firmware running on the Cr
 | date | files | what |
 |---|---|---|
 | 2026-12-04 | `timer.c`, `usb.c` | old interrupt names (`SIG_…`) replaced by the current ones (`…_vect`); otherwise it doesn't build with a modern avr-gcc. Each file has a notice at the top. |
-| 2026-12-04 | `.gitignore`, `BOUWEN.md`, `BUILDING.md` | new: ignore build output, and this guide |
+| 2026-12-04 | `.gitignore`, `BUILDING-nl.md`, `BUILDING.md` | new: ignore build output, and this guide |
 
 Everything else is unchanged. See the exact difference with `git log -p -- freecut`.
 
