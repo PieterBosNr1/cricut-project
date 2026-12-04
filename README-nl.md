@@ -7,6 +7,7 @@ Een Cricut Personal die met de open firmware **Freecut** vanaf een Mac SVG-besta
 | map | wat | status |
 |---|---|---|
 | `cricut-python/` | Freecut geflasht via een Arduino Uno, snijtool `cricut.py`, ontwerpen | ✅ werkt, getest op karton 0,3 mm |
+| `freecutstudio/` | **Freecut Studio**: Mac-app (Rust) om te ontwerpen en te snijden: lagen voor snijden en rillen, SVG-import, 100 vormen, materialenbibliotheek, projecten | 🧪 nieuw, nog niet op de machine getest |
 | `freecut/` | broncode van de firmware Freecut (kopie met geschiedenis, niet mijn werk, GPL v2) | ✅ bouwt, identiek aan de geflashte versie |
 
 - Flashen en eerste snede: `cricut-python/FLASHING-WITH-ARDUINO-nl.md`

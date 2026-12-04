@@ -5,3 +5,6 @@ __pycache__/
 # Generated previews
 preview*.svg
 
+
+# macOS
+.DS_Store

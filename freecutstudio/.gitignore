@@ -1,0 +1,4 @@
+# Rust build output
+/target
+# half-written project saves
+*.freecut.tmp

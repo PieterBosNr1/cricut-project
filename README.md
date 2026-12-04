@@ -7,10 +7,12 @@ A Cricut Personal that cuts SVG files from a Mac, running the open firmware **Fr
 | folder | what | status |
 |---|---|---|
 | `cricut-python/` | Freecut flashed with an Arduino Uno, the cutting tool `cricut.py`, designs | ✅ works, tested on 0.3 mm cardstock |
+| `freecutstudio/` | **Freecut Studio**: Mac app (Rust) to design and cut: layers for cutting and scoring, SVG import, 100 shapes, materials library, projects | 🧪 new, not yet tested on the machine |
 | `freecut/` | source of the Freecut firmware (copy with history, not my work, GPL v2) | ✅ builds, identical to the flashed version |
 
 - Flashing and first cut: `cricut-python/FLASHING-WITH-ARDUINO.md`
 - Cutting tool: `cricut-python/README.md`
+- Freecut Studio (app): `freecutstudio/README.md`
 - Building the firmware: `freecut/BUILDING.md`
 - Test shapes: `cricut-python/test-square.svg` (square) and `test-F.svg` (asymmetric, to check mirroring and rotation)
 
