@@ -1,7 +1,3 @@
-# Geheimen: sleutelbestanden nooit committen
-keys*.txt
-keys.h
-
 # Python
 .venv/
 __pycache__/
@@ -9,6 +5,5 @@ __pycache__/
 # Gegenereerde previews
 preview*.svg
 
-# Upstream-klonen (eigen git-repo's); zie README voor de bron
-libcutter/
+# Upstream-kloon van Freecut (eigen git-repo); zie route-b-freecut/README.md
 route-b-freecut/freecut/
