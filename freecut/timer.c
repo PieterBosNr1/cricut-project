@@ -10,6 +10,9 @@
  *
  * Copyright 2010 <freecutfirmware@gmail.com> 
  *
+ * Modified 2026-12-04 (cricut-project): old interrupt names SIG_* replaced by the
+ * current *_vect names, so Freecut builds with a modern avr-gcc. Nothing else changed.
+ *
  * This file is part of Freecut.
  *
  * Freecut is free software: you can redistribute it and/or modify it
@@ -41,7 +44,7 @@ volatile uint8_t flag_25Hz;
 /*
  * called @250 Hz, divide further in software for slow events 
  */
-SIGNAL( SIG_OUTPUT_COMPARE0 ) 
+ISR( TIMER0_COMP_vect ) 
 {
     if( --count_25Hz == 0 )
     {
@@ -58,7 +61,7 @@ SIGNAL( SIG_OUTPUT_COMPARE0 )
 /*
  * Timer 2 compare match, update stepper motors.
  */
-SIGNAL( SIG_OUTPUT_COMPARE2 ) 
+ISR( TIMER2_COMP_vect ) 
 {
     stepper_tick( );
 }        

@@ -6,6 +6,9 @@
  *
  * Copyright 2010 <freecutfirmware@gmail.com> 
  *
+ * Modified 2026-12-04 (cricut-project): old interrupt names SIG_* replaced by the
+ * current *_vect names, so Freecut builds with a modern avr-gcc. Nothing else changed.
+ *
  * This file is part of Freecut.
  *
  * Freecut is free software: you can redistribute it and/or modify it
@@ -43,7 +46,7 @@ volatile static uint8_t usb_rx_tail = 0;
 /* 
  * transmit interrupt handler
  */
-SIGNAL( SIG_UART1_DATA ) 
+ISR( USART1_UDRE_vect ) 
 {
     if( usb_tx_tail == usb_tx_head )
         UCSR1B &= ~(1 << UDRIE1);
@@ -54,7 +57,7 @@ SIGNAL( SIG_UART1_DATA )
 /*
  * receive interrupt handler
  */
-SIGNAL( SIG_UART1_RECV )
+ISR( USART1_RX_vect )
 {
     char c = UDR1;
 
