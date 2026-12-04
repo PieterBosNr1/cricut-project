@@ -154,13 +154,37 @@ python3 cricut.py send --port /dev/cu.usbserial-XXXX version
 ## 9. First cut
 
 ```bash
+source .venv/bin/activate
 python3 cricut.py preview design.svg --width 50
-python3 cricut.py cut design.svg --width 50 --pressure 700 --port /dev/cu.usbserial-XXXX
+python3 cricut.py cut design.svg --width 50 --pressure 150 --port /dev/cu.usbserial-XXXX
 ```
 
 - **Loading the mat:** use the keypad. Bottom right is unload, the key to its left is load.
 - **Settings:** the dials no longer work under Freecut. Set pressure and speed with `--pressure` and `--speed`.
-- **First test:** cut a 50 mm square on printer paper and measure it.
+- **Port:** the `/dev/cu.usbserial-…` number sometimes changes after replugging. Check with `python3 cricut.py ports`.
+- **Position:** `--offset X,Y` is in mm from the top left, width first (max. 152 mm), then the length of the mat.
+
+### Pressure and blade depth
+
+The pressure scale runs **backwards**: a **lower number means more pressure**.
+
+```
+   0 ─────────── 250 ─────────── 500 ─────────── 1023
+ heaviest                                       lightest
+```
+
+The **blade depth** is the dial on top of the blade holder: a **higher number means more blade sticking out**. It's mechanical, so it also works under Freecut.
+
+**Measured on this machine (4 December 2026):**
+
+| material | blade | pressure | result |
+|---|---|---|---|
+| printer paper | 1 | 400 → 250 | nothing |
+| printer paper | 3 | 700 → 250 | scored only, deeper as the number dropped |
+| cardstock 0.3 mm | 6 | 200 | not through |
+| cardstock 0.3 mm | 6 | **150** | **clean cut** ✅ |
+
+Test a new material with **nested squares**: each square 10 mm smaller and 50 lower in pressure (e.g. 40 mm at 250, 30 mm at 200, 20 mm at 150, 10 mm at 100). The first square that comes out cleanly gives you the setting. If it's just short, try `--passes 2`.
 
 ## Back to the original firmware?
 

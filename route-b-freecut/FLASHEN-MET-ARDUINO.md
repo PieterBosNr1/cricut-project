@@ -154,13 +154,37 @@ python3 cricut.py send --port /dev/cu.usbserial-XXXX version
 ## 9. Eerste snede
 
 ```bash
+source .venv/bin/activate
 python3 cricut.py preview ontwerp.svg --width 50
-python3 cricut.py cut ontwerp.svg --width 50 --pressure 700 --port /dev/cu.usbserial-XXXX
+python3 cricut.py cut ontwerp.svg --width 50 --pressure 150 --port /dev/cu.usbserial-XXXX
 ```
 
 - **Mat laden:** met het keypad. Rechtsonder is unload, de toets links daarvan is load.
 - **Instellen:** de draaiknoppen werken niet meer onder Freecut. Druk en snelheid stel je in met `--pressure` en `--speed`.
-- **Eerste test:** snij een vierkant van 50 mm op printpapier en meet het na.
+- **Poort:** het nummer van `/dev/cu.usbserial-…` verandert soms na opnieuw insteken. Check met `python3 cricut.py ports`.
+- **Positie:** `--offset X,Y` is in mm vanaf linksboven, eerst de breedte (max. 152 mm), dan de lengte van de mat.
+
+### Druk en mesdiepte
+
+De drukschaal loopt **omgekeerd**: een **lager getal is meer druk**.
+
+```
+   0 ─────────── 250 ─────────── 500 ─────────── 1023
+ zwaarst                                         lichtst
+```
+
+De **mesdiepte** stel je in met het draaiknopje bovenop de meshouder: een **hoger getal is meer mes eruit**. Die werkt mechanisch, dus ook onder Freecut.
+
+**Gemeten op deze machine (4 december 2026):**
+
+| materiaal | mes | druk | resultaat |
+|---|---|---|---|
+| printpapier | 1 | 400 → 250 | niets |
+| printpapier | 3 | 700 → 250 | alleen gekrast, dieper naarmate het getal daalde |
+| karton 0,3 mm | 6 | 200 | niet door |
+| karton 0,3 mm | 6 | **150** | **schoon door** ✅ |
+
+Test een nieuw materiaal met **geneste vierkanten**: elk vierkant 10 mm kleiner en 50 lager in druk (bijv. 40 mm op 250, 30 mm op 200, 20 mm op 150, 10 mm op 100). Het eerste vierkant dat er schoon uit komt, geeft je instelling. Is het net niet genoeg, probeer dan `--passes 2`.
 
 ## Terug naar de originele firmware?
 
