@@ -189,6 +189,31 @@ class Job:
     warnings: list[str] = field(default_factory=list)
 
 
+def simplify(pts: list[tuple[int, int]], eps: float) -> list[tuple[int, int]]:
+    """Ramer-Douglas-Peucker: laat punten weg die minder dan eps van de lijn afwijken.
+    Minder, langere lijnstukjes betekent minder commando's en een rustiger snijlijn."""
+    if eps <= 0 or len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ax, ay), (bx, by) = pts[a], pts[b]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy)
+        best, idx = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = pts[i]
+            d = (abs(dy * (px - ax) - dx * (py - ay)) / norm) if norm else math.hypot(px - ax, py - ay)
+            if d > best:
+                best, idx = d, i
+        if idx >= 0 and best > eps:
+            keep[idx] = True
+            stack += [(a, idx), (idx, b)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
 def prepare(args) -> Job:
     polys = load_svg(args.svg, args.tolerance)
     if not polys:
@@ -235,6 +260,7 @@ def prepare(args) -> Job:
             q = (round(x * STEPS_PER_MM), round(y * STEPS_PER_MM))
             if not steps or q != steps[-1]:
                 steps.append(q)
+        steps = simplify(steps, args.simplify * STEPS_PER_MM)
         if len(steps) > 1:
             job.paths.append(steps)
     return job
@@ -339,6 +365,49 @@ class Freecut:
             raise FreecutError(f"Cutter weigerde '{line}': {text.strip()}")
         return text, queued
 
+    def stream(self, cmds: list[str], progress=None, max_lines: int = 4, max_bytes: int = 96):
+        """Stuur commando's vooruit zonder op elk antwoord te wachten.
+
+        Freecut tilt het mes op zodra zijn wachtrij (8 commando's) leeg is. Wacht je na elk kort
+        lijnstukje op het antwoord, dan loopt die wachtrij steeds leeg door de USB-vertraging en
+        gaat het mes bij elk stukje op en neer. Daarom houden we steeds een paar regels 'onderweg'.
+        Grens: de invoerbuffer van Freecut is 128 bytes, dus nooit meer dan max_bytes onbevestigd.
+        """
+        from collections import deque
+        inflight: deque[tuple[str, int]] = deque()
+        buf = b""
+
+        def pump(timeout: float):
+            nonlocal buf
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
+                chunk = self.ser.read(max(1, self.ser.in_waiting))
+                if not chunk:
+                    continue
+                buf += chunk
+                while b">" in buf:
+                    reply, buf = buf.split(b">", 1)
+                    text = reply.decode(errors="replace")
+                    line, _ = inflight.popleft() if inflight else ("?", 0)
+                    if any(e in text for e in self.ERRORS):
+                        raise FreecutError(f"Cutter weigerde '{line}': {text.strip()}")
+                return True
+            raise FreecutError(f"Geen antwoord van de cutter (nog {len(inflight)} regels onderweg).")
+
+        for i, c in enumerate(cmds, 1):
+            data = (c + "\r").encode()
+            while inflight and (len(inflight) >= max_lines
+                                or sum(n for _, n in inflight) + len(data) > max_bytes):
+                pump(120)
+            if self.verbose:
+                print(">>", c)
+            self.ser.write(data)
+            inflight.append((c, len(data)))
+            if progress:
+                progress(i, len(cmds))
+        while inflight:
+            pump(120)
+
     def sync(self) -> str:
         self.ser.write(b"\r")
         self._read_prompt(3)
@@ -363,10 +432,10 @@ def run_commands(port: str, cmds: list[str], verbose: bool):
     print("Verbonden:", dev.sync())
     total = len(cmds)
     try:
-        for i, c in enumerate(cmds, 1):
-            dev.send(c)
+        def progress(i, total):
             if not verbose and (i % 25 == 0 or i == total):
                 print(f"\r{i}/{total} commando's ({100 * i // total}%)", end="", flush=True)
+        dev.stream(cmds, progress)
         print()
         dev.wait_idle()
         print("Klaar.")
@@ -414,6 +483,8 @@ def add_job_args(p: argparse.ArgumentParser):
                    help="mm doorsnijden voorbij het begin van gesloten vormen (standaard 1)")
     p.add_argument("--tolerance", type=float, default=0.25,
                    help="max. lengte van lijnstukjes bij curves, mm (standaard 0.25)")
+    p.add_argument("--simplify", type=float, default=0.05,
+                   help="laat punten weg die minder dan dit aantal mm van de lijn afwijken (standaard 0.05, 0 = uit)")
     p.add_argument("--unload", action="store_true", help="mat uitrollen na afloop")
 
 
