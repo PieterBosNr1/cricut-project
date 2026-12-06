@@ -12,9 +12,9 @@ Je hebt nodig:
 - een AVR-programmer (USBasp, AVRISP mkII, of een Arduino met de sketch *ArduinoISP*)
 - `avr-gcc`, `avr-libc` en `avrdude`
 
-**Firmware bouwen:** de broncode van Freecut staat in [`../freecut/`](../freecut/), met een bouwuitleg in [`../freecut/BUILDING-nl.md`](../freecut/BUILDING-nl.md) (English: [`BUILDING.md`](../freecut/BUILDING.md)). Een `make` daar levert precies deze `freecut.hex` op.
+**Firmware bouwen:** er zijn twee versies. [`../freecut-v1/`](../freecut-v1/) is het originele Freecut en levert `freecut-v1.hex` op; [`../freecut-v2/`](../freecut-v2/) is mijn versie met nieuwe functies en levert `freecut-v2.hex` op. In elke map staat een `BUILDING-nl.md`.
 
-**Alleen flashen?** Dan hoef je niets te installeren: `freecut.hex` staat al klaar en de Arduino IDE heeft zijn eigen avrdude. Zie [FLASHING-WITH-ARDUINO-nl.md](FLASHING-WITH-ARDUINO-nl.md) (English: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)).
+**Alleen flashen?** Dan hoef je niets te installeren: `freecut-v2.hex` (aanbevolen) en `freecut-v1.hex` staan al klaar en de Arduino IDE heeft zijn eigen avrdude. Zie [FLASHING-WITH-ARDUINO-nl.md](FLASHING-WITH-ARDUINO-nl.md) (English: [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md)).
 
 **Aansluiten.** Open de machine en zoek connector **J5** (de cartridgeconnector) op het moederbord.
 
@@ -31,10 +31,10 @@ Let op: de ATmega128 programmeert via de PDI/PDO-pinnen, niet via MOSI/MISO. Daa
 **Flashen** (voorbeeld met USBasp):
 
 ```bash
-avrdude -c usbasp -p m128 -U flash:w:freecut.hex:i
+avrdude -c usbasp -p m128 -U flash:w:freecut-v2.hex:i
 ```
 
-Daarna piept de machine en staat er `Freecut v0.1` op het scherm.
+Daarna piept de machine en staat er `Freecut v0.2` op het scherm.
 
 ## 2. Tool installeren
 
@@ -80,7 +80,7 @@ Posities gelden op de mat zoals die vóór de machine ligt: `--offset` meet vana
 | `--simplify mm` | punten weglaten die minder dan zoveel mm afwijken, voor een rustige snijlijn (standaard 0.05) |
 | `--unload` | mat uitrollen na afloop |
 
-Ctrl-C tijdens het snijden tilt het mes op en stuurt de kop terug naar de oorsprong. De **STOP**-knop op de machine werkt ook.
+Ctrl-C tijdens het snijden tilt het mes op en stuurt de kop terug naar de oorsprong. De **STOP**-knop op de machine werkt ook: die tilt het mes meteen op, en vanaf Freecut 0.2 hoort de tool dat en stuurt hij de rest niet meer.
 
 ## Tips
 
@@ -99,16 +99,15 @@ SVG → (svgelements: transforms, units, alle vormen) → polylines in mm → sc
 **Freecut is niet mijn werk.** De firmware Freecut is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) en valt onder de **GNU General Public License versie 2**.
 
 - Origineel: <https://github.com/Arlet/Freecut> (de fork <https://github.com/kfix/Freecut> is identiek)
-- Kopie met volledige geschiedenis in dit project: [`../freecut/`](../freecut/)
+- Kopie met volledige geschiedenis in dit project: [`../freecut-v1/`](../freecut-v1/); mijn versie: [`../freecut-v2/`](../freecut-v2/)
 - Licentietekst: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (ongewijzigde kopie van hun `COPYRIGHT`)
 
 Wat in deze map van Freecut afgeleid is, valt ook onder GPL v2:
 
 | bestand | wat |
 |---|---|
-| `freecut.hex` | Freecut, gebouwd uit [`../freecut/`](../freecut/) (met een kleine aanpassing zodat het met een moderne avr-gcc bouwt, zie [`../freecut/BUILDING-nl.md`](../freecut/BUILDING-nl.md)) |
-
-De broncode van `freecut.hex` staat in [`../freecut/`](../freecut/).
+| `freecut-v1.hex` | het originele Freecut, gebouwd uit [`../freecut-v1/`](../freecut-v1/) (met een kleine aanpassing zodat het met een moderne avr-gcc bouwt, zie [`../freecut-v1/BUILDING-nl.md`](../freecut-v1/BUILDING-nl.md)) |
+| `freecut-v2.hex` | mijn versie van Freecut, gebouwd uit [`../freecut-v2/`](../freecut-v2/) (wijzigingen in [`../freecut-v2/BUILDING-nl.md`](../freecut-v2/BUILDING-nl.md)) |
 
 Alles daaromheen heb ik zelf gemaakt: `cricut.py`, de handleidingen, de afbeeldingen en de ontwerpen. `cricut.py` praat alleen via USB met de firmware en bevat geen Freecut-code.
 

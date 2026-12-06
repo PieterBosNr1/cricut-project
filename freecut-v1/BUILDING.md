@@ -1,14 +1,14 @@
-# Building Freecut
+# Building Freecut v1 (the original)
 
 *Nederlandse versie: [BUILDING-nl.md](BUILDING-nl.md)*
 
-This folder holds the source of **Freecut**, the open firmware running on the Cricut Personal. This file adds to Freecut's own [`README`](README), which explains what Freecut is, its commands and the J5 pinout. Here you'll find how to build, check and change it on this Mac.
+This folder holds the source of **Freecut** as published by its authors (version 0.1), the open firmware for the Cricut Personal. It stays as close to the original as possible: the only change is the one needed to build it with a modern compiler. My own version, with new features, is in [`../freecut-v2/`](../freecut-v2/). This file adds to Freecut's own [`README`](README), which explains what Freecut is, its commands and the J5 pinout. Here you'll find how to build, check and change it on this Mac.
 
 ## Where this comes from
 
 - **Not my work.** Freecut was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU GPL version 2**, see [`COPYRIGHT`](COPYRIGHT).
 - **Source:** <https://github.com/Arlet/Freecut>, commit `c636141`. The fork <https://github.com/kfix/Freecut> is at exactly the same commit.
-- **Why it's here:** so the source stays available if the original ever goes offline. It was added with `git subtree`, including the original's full history: `git log -- freecut` shows their commits and authors too.
+- **Why it's here:** so the source stays available if the original ever goes offline. It was added with `git subtree`, including the original's full history: `git log -- freecut freecut-v1` shows their commits and authors too (the folder was called `freecut/` until 5 December 2026).
 
 ### Changes from the original
 
@@ -17,7 +17,7 @@ This folder holds the source of **Freecut**, the open firmware running on the Cr
 | 2026-12-04 | `timer.c`, `usb.c` | old interrupt names (`SIG_…`) replaced by the current ones (`…_vect`); otherwise it doesn't build with a modern avr-gcc. Each file has a notice at the top. |
 | 2026-12-04 | `.gitignore`, `BUILDING-nl.md`, `BUILDING.md` | new: ignore build output, and this guide |
 
-Everything else is unchanged. See the exact difference with `git log -p -- freecut`.
+Everything else is unchanged. See the exact difference with `git log -p -- freecut freecut-v1`.
 
 ## What you need
 
@@ -32,7 +32,7 @@ Everything else is unchanged. See the exact difference with `git log -p -- freec
 ## Build
 
 ```bash
-cd ~/Documents/Projects/cricut-project/freecut
+cd ~/Documents/Projects/cricut-project/freecut-v1
 export PATH=~/Library/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/bin:$PATH
 make
 ```
@@ -44,10 +44,10 @@ This produces `freecut.hex` (ATmega128, 16 MHz). Clean up with `make clean`.
 
 ## Check
 
-As long as you haven't changed the code, the result is byte-for-byte identical to the firmware on the machine:
+The result is byte-for-byte identical to the included `freecut-v1.hex`, the firmware first flashed on the machine:
 
 ```bash
-cmp freecut.hex ../cricut-python/freecut.hex && echo identical
+cmp freecut.hex ../cricut-python/freecut-v1.hex && echo identical
 avr-size freecut.elf        # about 8.8 KB of the 128 KB flash
 ```
 
@@ -55,13 +55,9 @@ Verified on 4 December 2026 with avr-gcc 7.3.0 (Arduino IDE). A different compil
 
 ## Flash
 
-Follow [`../cricut-python/FLASHING-WITH-ARDUINO.md`](../cricut-python/FLASHING-WITH-ARDUINO.md). To flash your own build instead of the included one, use this in step 7:
+Follow [`../cricut-python/FLASHING-WITH-ARDUINO.md`](../cricut-python/FLASHING-WITH-ARDUINO.md). In step 7 use `freecut-v1.hex` to put the original back.
 
-```bash
-avr -U flash:w:../freecut/freecut.hex:i
-```
-
-Once your version works, copy it to `../cricut-python/freecut.hex`, so that file always matches what's on the machine. For a real change, also update `version.h`, so the display and `version` show which version is installed.
+Want to change something? Do it in [`../freecut-v2/`](../freecut-v2/), not here.
 
 ## Map of the code
 
@@ -94,7 +90,7 @@ If a new version of Freecut ever comes out:
 
 ```bash
 cd ~/Documents/Projects/cricut-project
-git subtree pull --prefix=freecut https://github.com/Arlet/Freecut master
+git subtree pull --prefix=freecut-v1 https://github.com/Arlet/Freecut master
 ```
 
-If that touches the same lines as our change in `timer.c` or `usb.c`, you'll get a normal merge conflict to resolve.
+If that touches the same lines as our change in `timer.c` or `usb.c`, you'll get a normal merge conflict to resolve. Then bring the update over to `freecut-v2/` by hand if it's useful there.

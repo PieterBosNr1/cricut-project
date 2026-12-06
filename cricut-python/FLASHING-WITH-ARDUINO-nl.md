@@ -11,7 +11,7 @@ Stappenplan voor **deze** Cricut Personal: moederbord "CRICUT Version P1, 28.09.
 | stap | status |
 |---|---|
 | Machine open, J5 gevonden | ✅ |
-| `freecut.hex` gebouwd (ATmega128, 16 MHz, ca. 9 KB flash) | ✅ |
+| `freecut-v1.hex` en `freecut-v2.hex` gebouwd (ATmega128, 16 MHz, ca. 9 KB flash) | ✅ |
 | Arduino als programmer | ✅ |
 | Bedrading | ✅ |
 | Signature-test (`0x1e9702`) | ✅ |
@@ -72,11 +72,11 @@ Haal bij allebei de stekker eruit voordat je bedraadt.
 
 | Arduino | J5 | signaal |
 |---|---|---|
-| D12 | 1 (boven rechts, bij R80) | PDO |
+| GND | 6 (onder midden) | GND |
 | D13 | 3 (boven, 2e van rechts) | SCK |
+| D12 | 1 (boven rechts, bij R80) | PDO |
 | D11 | 4 (onder, 2e van rechts) | PDI |
 | D10 | 5 (boven midden) | RESET |
-| GND | 6 (onder midden) | GND |
 
 **Sluit de 5V van de Arduino niet aan.** De Cricut krijgt stroom van zijn eigen voeding.
 
@@ -128,8 +128,15 @@ Bestaat het bestand vooral uit `FF` of onzin, dan is de chip beveiligd. Dat is n
 
 ## 7. Flashen
 
+Er zitten twee versies bij:
+
+| bestand | wat |
+|---|---|
+| `freecut-v2.hex` | **mijn versie** (0.2): STOP wordt aan de app gemeld en de naam van de opdracht staat op het display. Aanbevolen. |
+| `freecut-v1.hex` | het originele Freecut (0.1), alleen aangepast zodat het met een moderne compiler bouwt |
+
 ```bash
-avr -U flash:w:freecut.hex:i
+avr -U flash:w:freecut-v2.hex:i
 ```
 
 - Raak de fuses **niet** aan. Er staat bewust geen `-U lfuse`/`hfuse` in het commando.
@@ -138,8 +145,8 @@ avr -U flash:w:freecut.hex:i
 
 ## 8. Controleren
 
-1. Zet de Cricut uit en haal de Arduino los. De cartridgekabel mag los blijven, want Freecut gebruikt hem niet.
-2. Zet de Cricut aan. Hij hoort te piepen, en op het display staat `Freecut 0.1`.
+1. Zet de Cricut uit en haal de Arduino los. De cartridgekabel mag los blijven, want Freecut gebruikt hem niet. Of, om latere versies te flashen zonder de machine open te maken, leid je zijn losse eind naar buiten door de cartridgesleuf: zie [Later flashen zonder de machine open te maken](#later-flashen-zonder-de-machine-open-te-maken).
+2. Zet de Cricut aan. Hij hoort te piepen, en op het display staat `Freecut v0.2` (`Freecut v0.1` bij v1).
 3. Verbind de Cricut met USB en draai (de eerste keer maak je een venv met pyserial):
 
 ```bash
@@ -149,7 +156,7 @@ python3 cricut.py ports
 python3 cricut.py send --port /dev/cu.usbserial-XXXX version
 ```
 
-✅ Goed: `Freecut version 0.1`
+✅ Goed: `Freecut version 0.2` (of `0.1` bij v1)
 
 ## 9. Eerste snede
 
@@ -185,6 +192,50 @@ De **mesdiepte** stel je in met het draaiknopje bovenop de meshouder: een **hoge
 | karton 0,3 mm | 6 | **150** | **schoon door** ✅ |
 
 Test een nieuw materiaal met **geneste vierkanten**: elk vierkant 10 mm kleiner en 50 lager in druk (bijv. 40 mm op 250, 30 mm op 200, 20 mm op 150, 10 mm op 100). Het eerste vierkant dat er schoon uit komt, geeft je instelling. Is het net niet genoeg, probeer dan `--passes 2`.
+
+## Later flashen zonder de machine open te maken
+
+Freecut gebruikt de cartridgesleuf niet, dus de lintkabel kan dienen als programmeerkabel. Doe dit één keer, met de machine open:
+
+1. Steek de lintkabel in **J5**, rode draad op pin 1 (naast R80, zie stap 1).
+2. Haal het andere eind los van de connector op het printje van de cartridgesleuf.
+3. Leid dat losse eind naar buiten door de opening van de sleuf en zet het vast in een klein 3D-geprint inzetstuk, met de gaatjes van de connector naar buiten.
+4. Maak de machine dicht.
+
+Vanaf dan **is** de connector in de sleuf J5, pin voor pin.
+
+### Welk gaatje is welk
+
+De kabel voert de pinnen op volgorde: de rode draad is pin 1, de draad ernaast pin 2, enzovoort. In de connector zijn pin 1 en 2 het paar gaatjes aan de kant van de rode draad, 3 en 4 het volgende paar, enzovoort. Pin 1 is vaak gemarkeerd met een klein driehoekje.
+
+```
+   rode draad
+      ↓
+    [ 1 ][ 3 ][ 5 ][ 7 ][ 9 ]      ← de ene rij: oneven pinnen
+    [ 2 ][ 4 ][ 6 ][ 8 ][10 ]      ← de andere rij: even pinnen
+```
+
+Geen driehoekje? Meet met de machine uit met de ohmmeter van beide gaatjes van het **derde** paar naar de massa van de machine (de metalen rand van de USB-aansluiting). Het gaatje dat 0 Ω geeft is pin 6 (GND), dus in die rij zitten de even pinnen.
+
+### Flashen
+
+Sluit de Arduino aan zoals in stap 3, met mannelijke jumperpinnen in de gaatjes van de connector:
+
+| Arduino | sleufconnector | signaal |
+|---|---|---|
+| GND | 6 | GND |
+| D13 | 3 | SCK |
+| D12 | 1 | PDO |
+| D11 | 4 | PDI |
+| D10 | 5 | RESET |
+
+Laat pin 2 en 7–10 vrij en sluit de 5V van de Arduino niet aan. Volg daarna stap 4, 5 en 7: eerst de signature-test (`0x1e9702`), dan bijvoorbeeld
+
+```bash
+avr -U flash:w:freecut-v2.hex:i
+```
+
+Trek de jumperdraden er daarna weer uit.
 
 ## Terug naar de originele firmware?
 

@@ -1,14 +1,15 @@
-# Freecut bouwen
+# Freecut v2 bouwen (mijn versie)
 
 *English version: [BUILDING.md](BUILDING.md)*
 
-Deze map bevat de broncode van **Freecut**, de open firmware die op de Cricut Personal draait. Dit bestand is een aanvulling op Freecuts eigen [`README`](README): dat legt uit wat Freecut is, welke commando's het kent en hoe J5 zit. Hier staat hoe je het op deze Mac bouwt, controleert en aanpast.
+Deze map bevat **mijn versie van Freecut**, de open firmware voor de Cricut Personal. Hij begint bij het origineel in [`../freecut-v1/`](../freecut-v1/) en hier komen nieuwe functies bij; v1 blijft zo dicht mogelijk bij het origineel. Dit bestand is een aanvulling op Freecuts eigen [`README`](README): dat legt uit wat Freecut is, welke commando's het kent en hoe J5 zit. Hier staat hoe je het op deze Mac bouwt, controleert en aanpast.
 
 ## Waar komt dit vandaan
 
 - **Niet mijn werk.** Freecut is geschreven door de Freecut-auteurs (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) en valt onder de **GNU GPL versie 2**, zie [`COPYRIGHT`](COPYRIGHT).
 - **Bron:** <https://github.com/Arlet/Freecut>, commit `c636141`. De fork <https://github.com/kfix/Freecut> staat op precies dezelfde commit.
-- **Waarom hier:** zodat de broncode beschikbaar blijft als het origineel ooit offline gaat. De map is toegevoegd met `git subtree`, inclusief de volledige geschiedenis van het origineel: `git log -- freecut` toont ook hun commits en auteurs.
+- **Geschiedenis:** deze map is een kopie van `freecut-v1/` van 5 december 2026. De geschiedenis van het origineel staat daar: `git log -- freecut freecut-v1`.
+- **Licentie:** mijn wijzigingen vallen ook onder GPL v2, net als de rest van Freecut.
 
 ### Wijzigingen ten opzichte van het origineel
 
@@ -16,8 +17,9 @@ Deze map bevat de broncode van **Freecut**, de open firmware die op de Cricut Pe
 |---|---|---|
 | 2026-12-04 | `timer.c`, `usb.c` | oude interruptnamen (`SIG_…`) vervangen door de huidige (`…_vect`), anders bouwt het niet met een moderne avr-gcc. In beide bestanden staat bovenin een notitie. |
 | 2026-12-04 | `.gitignore`, `BUILDING-nl.md`, `BUILDING.md` | nieuw: build-uitvoer negeren en deze uitleg |
+| 2026-12-05 | `stepper.c`, `stepper.h`, `main.c`, `cli.c`, `version.h` | **versie 0.2.** De STOP-knop wordt via USB gemeld als `# stop`. Na STOP worden `move` en `draw` genegeerd tot het nieuwe commando `clear` (of de load/unload-toetsen), zodat regels die nog onderweg zijn niet opnieuw gaan snijden. STOP zet de X-positie niet meer op 0, dus de kop houdt zijn plek. Nieuw commando `lcd <tekst>` zet maximaal 16 tekens op het display (`lcd` zonder tekst maakt het leeg). In elk bestand staat bovenin een notitie. |
 
-Verder is alles ongewijzigd. Het precieze verschil zie je met `git log -p -- freecut`.
+Verder is alles ongewijzigd. Het precieze verschil zie je met `diff -r ../freecut-v1 .` (de BUILDING-bestanden kun je negeren).
 
 ## Wat je nodig hebt
 
@@ -32,7 +34,7 @@ Verder is alles ongewijzigd. Het precieze verschil zie je met `git log -p -- fre
 ## Bouwen
 
 ```bash
-cd ~/Documents/Projects/cricut-project/freecut
+cd ~/Documents/Projects/cricut-project/freecut-v2
 export PATH=~/Library/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/bin:$PATH
 make
 ```
@@ -44,24 +46,24 @@ Dat levert `freecut.hex` op (ATmega128, 16 MHz). Opruimen doe je met `make clean
 
 ## Controleren
 
-Zolang je niets aan de code hebt veranderd, is de uitkomst byte voor byte gelijk aan de firmware die op de machine staat:
+Zolang je niets aan de code hebt veranderd, is de uitkomst byte voor byte gelijk aan de meegeleverde `freecut-v2.hex`:
 
 ```bash
-cmp freecut.hex ../cricut-python/freecut.hex && echo identiek
-avr-size freecut.elf        # ca. 8,8 KB flash van de 128 KB
+cmp freecut.hex ../cricut-python/freecut-v2.hex && echo identiek
+avr-size freecut.elf        # ca. 9,0 KB flash van de 128 KB
 ```
 
-Met avr-gcc 7.3.0 (Arduino IDE) is dat op 4 december 2026 gecontroleerd. Een andere compilerversie kan een iets andere maar even goede hex geven.
+Met avr-gcc 7.3.0 (Arduino IDE) is dat op 5 december 2026 gecontroleerd. Een andere compilerversie kan een iets andere maar even goede hex geven.
 
 ## Flashen
 
 Volg [`../cricut-python/FLASHING-WITH-ARDUINO-nl.md`](../cricut-python/FLASHING-WITH-ARDUINO-nl.md). Wil je je eigen build flashen in plaats van de meegeleverde, gebruik dan in stap 7:
 
 ```bash
-avr -U flash:w:../freecut/freecut.hex:i
+avr -U flash:w:../freecut-v2/freecut.hex:i
 ```
 
-Werkt je versie goed, kopieer hem dan naar `../cricut-python/freecut.hex`, zodat die altijd overeenkomt met wat er op de machine staat. Pas bij een echte wijziging ook `version.h` aan, dan zie je op het display en met `version` welke versie erop staat.
+Werkt je versie goed, kopieer hem dan naar `../cricut-python/freecut-v2.hex`, zodat die altijd overeenkomt met wat er op de machine staat. Verhoog bij een echte wijziging ook het nummer in `version.h` (0.2, 0.3, …) en zet een regel in de tabel hierboven, dan zie je op het display en met `version` welke versie erop staat. Freecut Studio en `cricut.py` gebruiken de nieuwe commando's vanaf 0.2.
 
 ## Kaart van de code
 
@@ -86,15 +88,8 @@ Dingen die we tijdens het testen in de code hebben uitgezocht:
 - **Snelheid:** `speed 100` is 250 kHz / 100 = 2,5 kHz stappen. Lager is sneller, onder ongeveer 60 slaan de motoren stappen over.
 - **Druk:** `press` loopt van 0 (zwaarst) tot 1023 (lichtst).
 - **`curve`** tekent een Bézier-kromme in de firmware zelf. `cricut.py` gebruikt het (nog) niet: die vlakt krommen zelf af tot korte lijnstukjes.
-- **STOP** op het keypad breekt een snede direct af en leegt de wachtrij.
+- **STOP** op het keypad breekt een snede direct af, tilt het mes op en leegt de wachtrij. Vanaf 0.2 meldt hij ook `# stop` en negeert hij `move`/`draw` tot `clear`. Freecut Studio en `cricut.py` sturen `clear` aan het begin van elke opdracht.
 
 ## Bijwerken vanaf het origineel
 
-Komt er ooit een nieuwe versie van Freecut uit:
-
-```bash
-cd ~/Documents/Projects/cricut-project
-git subtree pull --prefix=freecut https://github.com/Arlet/Freecut master
-```
-
-Raakt dat dezelfde regels als onze wijziging in `timer.c` of `usb.c`, dan krijg je een gewoon merge-conflict om op te lossen.
+Komt er ooit een nieuwe versie van Freecut uit, dan gaat die naar `freecut-v1/` (zie [de BUILDING-nl.md daar](../freecut-v1/BUILDING-nl.md#bijwerken-vanaf-het-origineel)). Neem hier met de hand over wat nuttig is.

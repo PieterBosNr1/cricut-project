@@ -12,9 +12,9 @@ You need:
 - an AVR programmer (USBasp, AVRISP mkII, or an Arduino running the *ArduinoISP* sketch)
 - `avr-gcc`, `avr-libc` and `avrdude`
 
-**Building the firmware:** the Freecut source is in [`../freecut/`](../freecut/), with build instructions in [`../freecut/BUILDING.md`](../freecut/BUILDING.md). Running `make` there produces exactly this `freecut.hex`.
+**Building the firmware:** there are two versions. [`../freecut-v1/`](../freecut-v1/) is the original Freecut and builds `freecut-v1.hex`; [`../freecut-v2/`](../freecut-v2/) is my version with new features and builds `freecut-v2.hex`. Each folder has a `BUILDING.md`.
 
-**Only flashing?** Then you don't need to install anything: `freecut.hex` is ready, and the Arduino IDE has its own avrdude. See [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md).
+**Only flashing?** Then you don't need to install anything: `freecut-v2.hex` (recommended) and `freecut-v1.hex` are ready, and the Arduino IDE has its own avrdude. See [FLASHING-WITH-ARDUINO.md](FLASHING-WITH-ARDUINO.md).
 
 **Connecting.** Open the machine and find connector **J5** (the cartridge connector) on the motherboard.
 
@@ -31,10 +31,10 @@ Note: the ATmega128 is programmed through its PDI/PDO pins, not MOSI/MISO. That'
 **Flashing** (example with a USBasp):
 
 ```bash
-avrdude -c usbasp -p m128 -U flash:w:freecut.hex:i
+avrdude -c usbasp -p m128 -U flash:w:freecut-v2.hex:i
 ```
 
-Afterwards the machine beeps and the display shows `Freecut v0.1`.
+Afterwards the machine beeps and the display shows `Freecut v0.2`.
 
 ## 2. Install the tool
 
@@ -80,7 +80,7 @@ Positions are on the mat as it lies in front of the machine: `--offset` is measu
 | `--simplify mm` | drop points that deviate less than this many mm, for a smooth cutting line (default 0.05) |
 | `--unload` | roll the mat out afterwards |
 
-Ctrl-C while cutting lifts the blade and sends the head back to the origin. The **STOP** key on the machine works too.
+Ctrl-C while cutting lifts the blade and sends the head back to the origin. The **STOP** key on the machine works too: it lifts the blade at once, and from Freecut 0.2 on the tool hears it and stops sending the rest.
 
 ## Tips
 
@@ -99,16 +99,15 @@ SVG → (svgelements: transforms, units, all shapes) → polylines in mm → sca
 **Freecut is not my work.** The Freecut firmware was written by the Freecut authors (Copyright 2010 &lt;freecutfirmware@gmail.com&gt;) and is licensed under the **GNU General Public License version 2**.
 
 - Original: <https://github.com/Arlet/Freecut> (the fork <https://github.com/kfix/Freecut> is identical)
-- Copy with full history in this project: [`../freecut/`](../freecut/)
+- Copy with full history in this project: [`../freecut-v1/`](../freecut-v1/); my version: [`../freecut-v2/`](../freecut-v2/)
 - License text: [`FREECUT-COPYRIGHT.txt`](FREECUT-COPYRIGHT.txt) (unchanged copy of their `COPYRIGHT`)
 
 What in this folder is derived from Freecut is GPL v2 as well:
 
 | file | what |
 |---|---|
-| `freecut.hex` | Freecut, built from [`../freecut/`](../freecut/) (with a small change so it builds with a modern avr-gcc, see [`../freecut/BUILDING.md`](../freecut/BUILDING.md)) |
-
-The source of `freecut.hex` is in [`../freecut/`](../freecut/).
+| `freecut-v1.hex` | the original Freecut, built from [`../freecut-v1/`](../freecut-v1/) (with a small change so it builds with a modern avr-gcc, see [`../freecut-v1/BUILDING.md`](../freecut-v1/BUILDING.md)) |
+| `freecut-v2.hex` | my version of Freecut, built from [`../freecut-v2/`](../freecut-v2/) (changes listed in [`../freecut-v2/BUILDING.md`](../freecut-v2/BUILDING.md)) |
 
 Everything around it is my own work: `cricut.py`, the guides, the images and the designs. `cricut.py` only talks to the firmware over USB and contains no Freecut code.
 

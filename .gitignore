@@ -8,3 +8,6 @@ preview*.svg
 
 # macOS
 .DS_Store
+
+# lock files of open designs
+.~*.lock

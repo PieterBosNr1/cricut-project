@@ -11,7 +11,7 @@ Step-by-step plan for **this** Cricut Personal: motherboard "CRICUT Version P1, 
 | step | status |
 |---|---|
 | Machine opened, J5 found | ✅ |
-| `freecut.hex` built (ATmega128, 16 MHz, about 9 KB flash) | ✅ |
+| `freecut-v1.hex` and `freecut-v2.hex` built (ATmega128, 16 MHz, about 9 KB flash) | ✅ |
 | Arduino as programmer | ✅ |
 | Wiring | ✅ |
 | Signature test (`0x1e9702`) | ✅ |
@@ -72,11 +72,11 @@ Unplug both devices before wiring.
 
 | Arduino | J5 | signal |
 |---|---|---|
-| D12 | 1 (top right, near R80) | PDO |
+| GND | 6 (bottom middle) | GND |
 | D13 | 3 (top, 2nd from right) | SCK |
+| D12 | 1 (top right, near R80) | PDO |
 | D11 | 4 (bottom, 2nd from right) | PDI |
 | D10 | 5 (top middle) | RESET |
-| GND | 6 (bottom middle) | GND |
 
 **Do not connect the Arduino's 5V.** The Cricut is powered by its own supply.
 
@@ -128,8 +128,15 @@ If the file is mostly `FF` or garbage, the chip is protected. That is normal and
 
 ## 7. Flash
 
+Two versions are included:
+
+| file | what |
+|---|---|
+| `freecut-v2.hex` | **my version** (0.2): STOP is reported to the app, and the job's name shows on the display. Recommended. |
+| `freecut-v1.hex` | the original Freecut (0.1), only changed so it builds with a modern compiler |
+
 ```bash
-avr -U flash:w:freecut.hex:i
+avr -U flash:w:freecut-v2.hex:i
 ```
 
 - Do **not** touch the fuses. There is deliberately no `-U lfuse`/`hfuse` in the command.
@@ -138,8 +145,8 @@ avr -U flash:w:freecut.hex:i
 
 ## 8. Check
 
-1. Switch the Cricut off and disconnect the Arduino. The cartridge cable can stay unplugged, because Freecut doesn't use it.
-2. Switch the Cricut on. It should beep, and the display shows `Freecut 0.1`.
+1. Switch the Cricut off and disconnect the Arduino. The cartridge cable can stay unplugged, because Freecut doesn't use it. Or, to flash later versions without opening the machine, bring its free end out through the cartridge slot: see [Flashing later without opening the machine](#flashing-later-without-opening-the-machine).
+2. Switch the Cricut on. It should beep, and the display shows `Freecut v0.2` (`Freecut v0.1` with v1).
 3. Connect the Cricut over USB and run (the first time, create a venv with pyserial):
 
 ```bash
@@ -149,7 +156,7 @@ python3 cricut.py ports
 python3 cricut.py send --port /dev/cu.usbserial-XXXX version
 ```
 
-✅ Good: `Freecut version 0.1`
+✅ Good: `Freecut version 0.2` (or `0.1` with v1)
 
 ## 9. First cut
 
@@ -185,6 +192,50 @@ The **blade depth** is the dial on top of the blade holder: a **higher number me
 | cardstock 0.3 mm | 6 | **150** | **clean cut** ✅ |
 
 Test a new material with **nested squares**: each square 10 mm smaller and 50 lower in pressure (e.g. 40 mm at 250, 30 mm at 200, 20 mm at 150, 10 mm at 100). The first square that comes out cleanly gives you the setting. If it's just short, try `--passes 2`.
+
+## Flashing later without opening the machine
+
+Freecut doesn't use the cartridge slot, so its ribbon cable can serve as a programming lead instead. Do this once, with the machine open:
+
+1. Plug the ribbon cable into **J5**, red wire on pin 1 (next to R80, see section 1).
+2. Unplug the other end from the connector on the cartridge-slot board.
+3. Route that free end out through the slot opening and fix it in a small 3D-printed insert, with the connector's holes facing out.
+4. Close the machine.
+
+From then on the connector in the slot **is J5**, pin for pin.
+
+### Which hole is which
+
+The cable carries the pins in order: the red wire is pin 1, the next wire pin 2, and so on. In the connector, pins 1 and 2 are the pair of holes at the red-wire end, 3 and 4 the next pair, and so on. Pin 1 is often marked with a small triangle.
+
+```
+   red wire
+      ↓
+    [ 1 ][ 3 ][ 5 ][ 7 ][ 9 ]      ← one row: odd pins
+    [ 2 ][ 4 ][ 6 ][ 8 ][10 ]      ← other row: even pins
+```
+
+No triangle? With the machine off, measure with the ohm meter from both holes of the **third** pair to the machine's ground (the metal shell of the USB connector). The one that reads 0 Ω is pin 6 (GND), so that row holds the even pins.
+
+### Flash
+
+Connect the Arduino as in section 3, with male jumper pins into the connector's holes:
+
+| Arduino | slot connector | signal |
+|---|---|---|
+| GND | 6 | GND |
+| D13 | 3 | SCK |
+| D12 | 1 | PDO |
+| D11 | 4 | PDI |
+| D10 | 5 | RESET |
+
+Leave pins 2 and 7–10 free, and don't connect the Arduino's 5V. Then follow sections 4, 5 and 7: signature test first (`0x1e9702`), then for example
+
+```bash
+avr -U flash:w:freecut-v2.hex:i
+```
+
+Pull the jumper wires out afterwards.
 
 ## Back to the original firmware?
 

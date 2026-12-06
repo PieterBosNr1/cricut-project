@@ -1,0 +1,10 @@
+# Build output (make)
+*.o
+*.d
+*.elf
+*.hex
+*.lss
+*.lst
+*.map
+*.sym
+tags

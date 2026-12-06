@@ -8,6 +8,8 @@ Freecut protocol (115200 baud, 8N1, lines ended with CR):
     speed <n>        lower = faster (60 is about the maximum, 100 is safe)
     press <n>        0 = maximum pressure, 1023 = minimum pressure
     version / reset
+    clear            (Freecut 0.2+) accept move/draw again after STOP
+    lcd <text>       (Freecut 0.2+) show up to 16 characters on the display
 After every line the machine replies with "<number queued>>".
 Coordinates are whole steps, about 400 per inch.
   machine X = length of the mat (0..4800, 12 inch), the direction the mat rolls
@@ -15,6 +17,7 @@ Coordinates are whole steps, about 400 per inch.
 The blade head parks at the top right of the mat (seen from the front of the machine): that is
 (0, 0). X grows as the mat is pulled in (cuts move towards you), Y grows from right to left.
 The firmware silently ignores coordinates outside the mat; this tool checks that beforehand.
+Freecut 0.2 and later report the STOP button as "# stop" and ignore move/draw until "clear".
 """
 
 from __future__ import annotations
@@ -339,6 +342,23 @@ class FreecutError(RuntimeError):
     pass
 
 
+class FreecutStopped(FreecutError):
+    """STOP was pressed on the machine (reported by Freecut 0.2 and later)."""
+
+
+def firmware_version(text: str) -> tuple[int, int] | None:
+    """(major, minor) from 'Freecut version 0.2' or 'Freecut v0.1'."""
+    try:
+        major, minor = text.split()[-1].lstrip("v").split(".")[:2]
+        return int(major), int(minor)
+    except (IndexError, ValueError):
+        return None
+
+
+def stop_heard(text: str) -> bool:
+    return any(line.strip() == "# stop" for line in text.splitlines())
+
+
 class Freecut:
     ERRORS = ("expected", "unknown command", "unrecognized")
 
@@ -371,6 +391,8 @@ class Freecut:
             print(">>", line)
         self.ser.write((line + "\r").encode())
         text, queued = self._read_prompt(timeout)
+        if stop_heard(text):
+            raise FreecutStopped("STOP pressed on the machine.")
         if any(e in text for e in self.ERRORS):
             raise FreecutError(f"Cutter rejected '{line}': {text.strip()}")
         return text, queued
@@ -399,6 +421,8 @@ class Freecut:
                     reply, buf = buf.split(b">", 1)
                     text = reply.decode(errors="replace")
                     line, _ = inflight.popleft() if inflight else ("?", 0)
+                    if stop_heard(text):
+                        raise FreecutStopped("STOP pressed on the machine.")
                     if any(e in text for e in self.ERRORS):
                         raise FreecutError(f"Cutter rejected '{line}': {text.strip()}")
                 return True
@@ -422,7 +446,11 @@ class Freecut:
         self.ser.write(b"\r")
         self._read_prompt(3)
         text, _ = self.send("version", 3)
-        return text.strip().splitlines()[0] if text.strip() else "?"
+        version = text.strip().splitlines()[0] if text.strip() else "?"
+        if (firmware_version(version) or (0, 0)) >= (0, 2):
+            # a STOP pressed earlier still blocks move/draw; a new run clears it
+            self.send("clear", 3)
+        return version
 
     def wait_idle(self, timeout: float = 600):
         end = time.monotonic() + timeout
@@ -449,6 +477,8 @@ def run_commands(port: str, cmds: list[str], verbose: bool):
         print()
         dev.wait_idle()
         print("Done.")
+    except FreecutStopped:
+        print("\nSTOP pressed on the machine: blade up, cut stopped.")
     except KeyboardInterrupt:
         print("\nAborted. Blade up and back to the origin...")
         try:
