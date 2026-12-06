@@ -199,10 +199,12 @@ Freecut gebruikt de cartridgesleuf niet, dus de lintkabel kan dienen als program
 
 1. Steek de lintkabel in **J5**, rode draad op pin 1 (naast R80, zie stap 1).
 2. Haal het andere eind los van de connector op het printje van de cartridgesleuf.
-3. Leid dat losse eind naar buiten door de opening van de sleuf en zet het vast in een klein 3D-geprint inzetstuk, met de gaatjes van de connector naar buiten.
+3. Leid dat losse eind naar buiten door de opening van de sleuf en zet het vast in het 3D-geprinte inzetstuk, met de gaatjes van de connector naar buiten. De printbestanden staan in [`designs/connector-mount.3mf`](designs/connector-mount.3mf) (SolidCraft-bron: `designs/connector-mount.sc`).
 4. Maak de machine dicht.
 
 Vanaf dan **is** de connector in de sleuf J5, pin voor pin.
+
+![De connector van de lintkabel in het 3D-geprinte inzetstuk, in de oude cartridgesleuf](images/photo-connector-mount.jpg)
 
 ### Welk gaatje is welk
 
@@ -255,5 +257,6 @@ avr -U flash:w:original-v1.34.hex:i
 | `images/photo-motherboard-left.jpg` | de linkerhelft van het moederbord: U1, J5 en J10 |
 | `images/photo-chip-u1.jpg` | de chip U1 (sticker "Provo Craft 4106", kristal Y2 16.000) |
 | `images/photo-j5-closeup.jpg` | close-up van J5 met de lintkabel los |
+| `images/photo-connector-mount.jpg` | de connector van de lintkabel in het 3D-geprinte inzetstuk, in de cartridgesleuf |
 | `images/guide-*.jpg/png` | geannoteerde uitleg (gegenereerd uit de foto's) |
 | `images/guide-4-capacitor.png` (+ `.svg`) | waar de 10 µF-condensator op een Uno of Nano komt |

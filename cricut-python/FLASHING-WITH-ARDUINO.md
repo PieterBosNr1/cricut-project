@@ -199,10 +199,12 @@ Freecut doesn't use the cartridge slot, so its ribbon cable can serve as a progr
 
 1. Plug the ribbon cable into **J5**, red wire on pin 1 (next to R80, see section 1).
 2. Unplug the other end from the connector on the cartridge-slot board.
-3. Route that free end out through the slot opening and fix it in a small 3D-printed insert, with the connector's holes facing out.
+3. Route that free end out through the slot opening and fix it in the 3D-printed insert, with the connector's holes facing out. The print files are in [`designs/connector-mount.3mf`](designs/connector-mount.3mf) (SolidCraft source: `designs/connector-mount.sc`).
 4. Close the machine.
 
 From then on the connector in the slot **is J5**, pin for pin.
+
+![The ribbon cable's connector in the 3D-printed insert, in the old cartridge slot](images/photo-connector-mount.jpg)
 
 ### Which hole is which
 
@@ -255,5 +257,6 @@ avr -U flash:w:original-v1.34.hex:i
 | `images/photo-motherboard-left.jpg` | the left half of the motherboard: U1, J5 and J10 |
 | `images/photo-chip-u1.jpg` | chip U1 (sticker "Provo Craft 4106", crystal Y2 16.000) |
 | `images/photo-j5-closeup.jpg` | close-up of J5 with the ribbon cable unplugged |
+| `images/photo-connector-mount.jpg` | the ribbon cable's connector in the 3D-printed insert, in the cartridge slot |
 | `images/guide-*.jpg/png` | annotated explanations (generated from the photos) |
 | `images/guide-4-capacitor.png` (+ `.svg`) | where the 10 µF capacitor goes on an Uno or Nano |
