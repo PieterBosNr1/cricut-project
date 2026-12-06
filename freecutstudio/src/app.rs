@@ -8,6 +8,7 @@ use eframe::egui::{self, Color32, Key, RichText, Vec2};
 
 use crate::bench::Bench;
 use crate::job::{self, Plan};
+use crate::keypad::KeypadWindow;
 use crate::library::ShapeLibrary;
 use crate::machine::{self, Event, Machine, Request, RunPart};
 use crate::materials::{Library, LibraryWindow};
@@ -42,10 +43,12 @@ pub struct App {
     run: Option<Run>,
     log: Vec<String>,
     manual_command: String,
+    display_text: String,
 
     lib: Library,
     lib_window: LibraryWindow,
     shape_library: ShapeLibrary,
+    keypad: KeypadWindow,
     mode: Mode,
     bench: Bench,
     studio: Studio,
@@ -77,11 +80,13 @@ impl App {
             run: None,
             log: Vec::new(),
             manual_command: String::new(),
+            display_text: String::new(),
             bench: Bench::new(&lib),
             studio,
             lib,
             lib_window: LibraryWindow::default(),
             shape_library: ShapeLibrary::default(),
+            keypad: KeypadWindow::default(),
             mode: Mode::Studio,
             unload: false,
             show_travel: true,
@@ -144,14 +149,43 @@ impl App {
                     self.log.push("Done.".into());
                     self.run = None;
                 }
-                Event::Aborted => {
-                    self.log
-                        .push("Aborted. Blade up and back to the start point.".into());
+                Event::Aborted { by_stop } => {
+                    self.log.push(if by_stop {
+                        "Cut stopped with STOP on the machine. The blade is up; the next job or \
+                         machine button carries on from here."
+                            .into()
+                    } else {
+                        "Aborted. Blade up and back to the start point.".into()
+                    });
                     self.run = None;
+                }
+                Event::Stop => {
+                    self.keypad.stop_pressed();
+                    self.log.push("STOP pressed on the machine.".into());
                 }
                 Event::Error(e) => {
                     self.log.push(format!("Error: {e}"));
                     self.run = None;
+                }
+                Event::Key(code) => {
+                    self.keypad.pressed(code);
+                    let paused = self.run.as_ref().is_some_and(|r| r.paused.is_some());
+                    if paused && self.keypad.is_continue(code) {
+                        self.log.push(format!(
+                            "Key {} on the machine: continuing.",
+                            self.keypad.describe(code)
+                        ));
+                        self.machine.resume();
+                    } else {
+                        self.log.push(format!(
+                            "Key {} pressed on the machine.",
+                            self.keypad.describe(code)
+                        ));
+                    }
+                }
+                Event::Heard(line) => {
+                    self.log.push(format!("Machine says: {line}"));
+                    self.keypad.heard(line);
                 }
             }
         }
@@ -188,7 +222,10 @@ impl App {
             pos: None,
             paused: None,
         });
-        self.machine.request(Request::Run(parts));
+        self.machine.request(Request::Run {
+            title: self.project_name(),
+            parts,
+        });
     }
 
     // ------------------------------------------------------------------ panels
@@ -246,6 +283,13 @@ impl App {
             ui.separator();
             if ui.button("Materials…").clicked() {
                 self.lib_window.open = !self.lib_window.open;
+            }
+            if ui
+                .button("Keypad…")
+                .on_hover_text("See which keys on the machine send what, and name them")
+                .clicked()
+            {
+                self.keypad.open = !self.keypad.open;
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -348,7 +392,10 @@ impl App {
                     Color32::from_rgb(210, 150, 30),
                     format!("⏸ Paused. Next: {label}."),
                 );
-                ui.label("Change the blade or its depth now, then continue.");
+                ui.label(format!(
+                    "Change the blade or its depth now, then continue (here, or with the {} key on the machine).",
+                    crate::keypad::CONTINUE_NAME
+                ));
                 if ui
                     .add(
                         egui::Button::new("▶ Continue")
@@ -438,6 +485,32 @@ impl App {
                     self.machine.request(Request::Send(vec![cmd]));
                     self.manual_command.clear();
                 }
+            });
+            let newer = matches!(&self.link, Link::Connected { version }
+                if machine::is_newer_firmware(version));
+            ui.add_enabled_ui(newer, |ui| {
+                ui.horizontal(|ui| {
+                    let edit = ui.add(
+                        egui::TextEdit::singleline(&mut self.display_text)
+                            .hint_text("text for the display")
+                            .char_limit(machine::DISPLAY_WIDTH)
+                            .desired_width(150.0),
+                    );
+                    let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                    if ui
+                        .button("Show")
+                        .on_hover_text(
+                            "Shows up to 16 characters on the machine's display; empty clears it",
+                        )
+                        .clicked()
+                        || enter
+                    {
+                        self.machine
+                            .request(Request::Display(self.display_text.clone()));
+                    }
+                })
+                .response
+                .on_disabled_hover_text("Needs Freecut 0.2 or later on the machine");
             });
         });
     }
@@ -792,7 +865,12 @@ impl eframe::App for App {
         {
             self.studio.add_library_shape(pick);
         }
+        let connected = matches!(self.link, Link::Connected { .. });
+        self.keypad.show(&ctx, connected);
         if let Some(e) = self.lib.save_if_changed() {
+            self.log.push(e);
+        }
+        if let Some(e) = self.keypad.save_if_changed() {
             self.log.push(e);
         }
         self.confirm_dialog(&ctx);

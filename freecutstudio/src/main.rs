@@ -6,6 +6,7 @@ mod bench;
 #[cfg(test)]
 mod icon;
 mod job;
+mod keypad;
 mod library;
 mod library_data;
 mod machine;

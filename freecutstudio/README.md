@@ -69,6 +69,16 @@ The mat is drawn as it lies in front of the machine: the machine is at the top, 
 
 Connect, *Cut*, and follow the progress and the blade marker on the mat. *Abort* lifts the blade and returns to the start point. *Save commands…* writes a text file that `cricut.py run` can send too.
 
+### The keypad
+
+The Freecut firmware handles only *load paper*, *unload paper* and *STOP* itself. Every other key is sent to the computer as `# unknown key 2e` (the code is row × 16 + column), and the app listens for those, also when no job runs. *Keypad…* shows the keys laid out like the machine, the overlay keys on the left and the round pad (arrows around CUT, with STOP above it) on the right, live: press a key on the machine and it lights up, click it to give it the name printed on your overlay (names are saved in `keypad.json` next to the materials). Every press also shows up in the log.
+
+The key named **CUT** continues a paused job, so after changing the blade you don't have to walk back to the computer. **STOP** lifts the blade and stops the cut. From Freecut 0.2 on the firmware also reports it (`# stop`): the app then stops sending the rest of the job, lights up STOP in the keypad window and leaves the head where it is. The next job or machine button carries on as normal. With Freecut 0.1 STOP still works on the machine, but the app doesn't hear it and keeps sending. The three dials are never reported.
+
+### The display
+
+With Freecut 0.2 the machine's display (16 characters) shows what is going on: the project name while cutting, *Press CUT to go* when a job is paused, then *Done*, *Stopped* or *Aborted*. Under *Machine* you can also put your own text on it (empty clears it). Accents are dropped (é becomes e), other characters the display can't show are left out. With Freecut 0.1 the display keeps showing the version.
+
 ## Code
 
 | file | what |
@@ -83,7 +93,8 @@ Connect, *Cut*, and follow the progress and the blade marker on the mat. *Abort*
 | `src/optimize.rs` | joining, dedup, speck removal and smoothing |
 | `src/job.rs` | mat → machine steps, path ordering, overcut, commands, plans of several parts |
 | `src/mat.rs` | the mat canvas, selecting and dragging |
-| `src/machine.rs` | serial link on a background thread, streaming, pause and resume |
+| `src/machine.rs` | serial link on a background thread, streaming, pause and resume, listening for keys |
+| `src/keypad.rs` | the keypad window: key codes, names, the CUT key |
 | `src/shapes.rs` | the test bench shapes |
 
 `cargo test` runs the unit tests, including importing the snowman card from `../cricut-python/designs/snowman`.

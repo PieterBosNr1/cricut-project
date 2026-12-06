@@ -126,7 +126,8 @@ impl Default for Library {
     }
 }
 
-fn path() -> Option<PathBuf> {
+/// Where the app keeps its own files (materials, key names).
+pub fn data_dir() -> Option<PathBuf> {
     let home = std::env::home_dir()?;
     let dir = if cfg!(target_os = "macos") {
         home.join("Library/Application Support/Freecut Studio")
@@ -135,7 +136,11 @@ fn path() -> Option<PathBuf> {
     } else {
         home.join(".local/share/freecut-studio")
     };
-    Some(dir.join("materials.json"))
+    Some(dir)
+}
+
+fn path() -> Option<PathBuf> {
+    Some(data_dir()?.join("materials.json"))
 }
 
 impl Library {

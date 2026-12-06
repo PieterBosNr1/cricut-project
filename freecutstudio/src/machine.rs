@@ -2,12 +2,16 @@
 //!
 //! Protocol (115200 baud, 8N1, lines ended with CR): `move x y`, `draw x y`, `speed n`,
 //! `press n`, `version`. After every line the machine replies with "<number queued>>".
+//!
+//! From Freecut 0.2 on the firmware reports the STOP button as `# stop`, and then ignores
+//! `move` and `draw` until it gets `clear`. Older versions stop the blade but say nothing.
+//! 0.2 also has `lcd <text>`, which shows up to 16 characters on the machine's display.
 
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -28,8 +32,47 @@ pub enum Request {
     Disconnect,
     /// Single commands (jogging, test moves). Ignored while a job runs.
     Send(Vec<String>),
-    /// A whole job, streamed part by part.
-    Run(Vec<RunPart>),
+    /// A whole job, streamed part by part; `title` goes on the machine's display.
+    Run { title: String, parts: Vec<RunPart> },
+    /// Text for the machine's display (Freecut 0.2 and later). Empty clears it.
+    Display(String),
+}
+
+/// Characters on the machine's display.
+pub const DISPLAY_WIDTH: usize = 16;
+
+/// Text the display can show: plain ASCII, single spaces, at most 16 characters.
+pub fn display_text(text: &str) -> String {
+    let plain: String = text
+        .chars()
+        .map(|c| match c {
+            'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'è' | 'é' | 'ê' | 'ë' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'À' | 'Á' | 'Â' | 'Ä' | 'Ã' | 'Å' => 'A',
+            'È' | 'É' | 'Ê' | 'Ë' => 'E',
+            'Ì' | 'Í' | 'Î' | 'Ï' => 'I',
+            'Ò' | 'Ó' | 'Ô' | 'Ö' | 'Õ' => 'O',
+            'Ù' | 'Ú' | 'Û' | 'Ü' => 'U',
+            'ç' => 'c',
+            'Ç' => 'C',
+            'ñ' => 'n',
+            'Ñ' => 'N',
+            c if c.is_ascii_graphic() => c,
+            _ => ' ',
+        })
+        .collect();
+    plain
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(DISPLAY_WIDTH)
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 /// A stretch of commands; with `pause_before` the machine stops at the start point first
@@ -61,8 +104,18 @@ pub enum Event {
     Paused(String),
     Resumed,
     Finished,
-    Aborted,
+    /// The job was stopped; `by_stop` when that was the STOP button on the machine.
+    Aborted {
+        by_stop: bool,
+    },
+    /// The STOP button on the machine was pressed (Freecut 0.2 and later).
+    Stop,
     Error(String),
+    /// A key on the machine's keypad that the firmware doesn't handle itself
+    /// (it reports those as "# unknown key 2e"). The code is row * 16 + column.
+    Key(u8),
+    /// A line the machine sent on its own, not as a reply to a command.
+    Heard(String),
 }
 
 /// The UI side of the machine thread.
@@ -82,10 +135,13 @@ impl Machine {
         let resume = Arc::new(AtomicBool::new(false));
         let worker = Worker {
             port: None,
+            incoming: Vec::new(),
             events: ev_tx,
             on_event: Box::new(on_event),
             abort: abort.clone(),
             resume: resume.clone(),
+            newer_firmware: false,
+            stopped: false,
         };
         thread::Builder::new()
             .name("freecut".into())
@@ -100,7 +156,7 @@ impl Machine {
     }
 
     pub fn request(&self, r: Request) {
-        if matches!(r, Request::Run(_)) {
+        if matches!(r, Request::Run { .. }) {
             self.abort.store(false, Ordering::SeqCst);
             self.resume.store(false, Ordering::SeqCst);
         }
@@ -145,10 +201,16 @@ impl From<std::io::Error> for CutterError {
 
 struct Worker {
     port: Option<Box<dyn SerialPort>>,
+    /// Text the machine sent on its own that doesn't end in a newline yet.
+    incoming: Vec<u8>,
     events: Sender<Event>,
     on_event: Box<dyn Fn() + Send>,
     abort: Arc<AtomicBool>,
     resume: Arc<AtomicBool>,
+    /// Freecut 0.2 or later: knows `clear` and `lcd`, and reports STOP.
+    newer_firmware: bool,
+    /// STOP was pressed during the current job.
+    stopped: bool,
 }
 
 impl Worker {
@@ -158,7 +220,18 @@ impl Worker {
     }
 
     fn run(mut self, requests: Receiver<Request>) {
-        while let Ok(req) = requests.recv() {
+        loop {
+            let req = match requests.recv_timeout(Duration::from_millis(40)) {
+                Ok(req) => req,
+                Err(RecvTimeoutError::Timeout) => {
+                    // idle: listen for key presses and other messages
+                    if let Err(e) = self.listen() {
+                        self.fail(e);
+                    }
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            };
             match req {
                 Request::Connect(name) => {
                     self.port = None;
@@ -178,6 +251,10 @@ impl Worker {
                     self.emit(Event::Disconnected { reason: None });
                 }
                 Request::Send(cmds) => {
+                    if let Err(e) = self.clear_stop() {
+                        self.fail(e);
+                        continue;
+                    }
                     for c in cmds {
                         match self.send(&c, Duration::from_secs(10)) {
                             Ok(reply) => self.emit(Event::Log(format!("> {c}  {}", tidy(&reply)))),
@@ -188,15 +265,37 @@ impl Worker {
                         }
                     }
                 }
-                Request::Run(parts) => match self.run_parts(&parts) {
-                    Ok(true) => self.emit(Event::Finished),
-                    Ok(false) => {
-                        // aborted: blade up and back to the origin
-                        let _ = self.send("move 0 0", Duration::from_secs(10));
-                        self.emit(Event::Aborted);
+                Request::Run { title, parts } => {
+                    self.stopped = false;
+                    let result = self
+                        .clear_stop()
+                        .and_then(|_| self.show(&title))
+                        .and_then(|_| self.run_parts(&title, &parts));
+                    match result {
+                        Ok(true) => {
+                            let _ = self.show("Done");
+                            self.emit(Event::Finished);
+                        }
+                        Ok(false) if self.stopped => {
+                            // STOP on the machine: the blade is up and the cutter ignores
+                            // moves until the next job, so leave it where it is
+                            let _ = self.show("Stopped");
+                            self.emit(Event::Aborted { by_stop: true });
+                        }
+                        Ok(false) => {
+                            // aborted: blade up and back to the origin
+                            let _ = self.send("move 0 0", Duration::from_secs(10));
+                            let _ = self.show("Aborted");
+                            self.emit(Event::Aborted { by_stop: false });
+                        }
+                        Err(e) => self.fail(e),
                     }
-                    Err(e) => self.fail(e),
-                },
+                }
+                Request::Display(text) => {
+                    if let Err(e) = self.show(&text) {
+                        self.fail(e);
+                    }
+                }
             }
         }
     }
@@ -209,6 +308,72 @@ impl Worker {
         }
     }
 
+    /// Read what the machine sent on its own (key presses), without waiting for it.
+    fn listen(&mut self) -> Result<()> {
+        let Some(port) = self.port.as_mut() else {
+            return Ok(());
+        };
+        let waiting = port
+            .bytes_to_read()
+            .map_err(|e| CutterError(format!("Serial error: {e}")))?;
+        if waiting == 0 {
+            return Ok(());
+        }
+        let mut chunk = [0u8; 128];
+        match port.read(&mut chunk) {
+            Ok(n) => self.incoming.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {}
+            Err(e) => return Err(e.into()),
+        }
+        for line in take_lines(&mut self.incoming) {
+            if is_stop(&line) {
+                self.on_stop();
+            } else if let Some(k) = key_code(&line) {
+                self.emit(Event::Key(k));
+            } else {
+                self.emit(Event::Heard(line));
+            }
+        }
+        Ok(())
+    }
+
+    /// Report the key presses hidden in a reply (a key pressed while a command was sent).
+    fn notice_keys(&mut self, reply: &str) {
+        for line in reply.lines() {
+            if is_stop(line) {
+                self.on_stop();
+            } else if let Some(k) = key_code(line) {
+                self.emit(Event::Key(k));
+            }
+        }
+    }
+
+    /// STOP on the machine: the firmware has already lifted the blade and emptied its queue;
+    /// stop sending the rest of the job.
+    fn on_stop(&mut self) {
+        self.stopped = true;
+        self.abort.store(true, Ordering::SeqCst);
+        self.emit(Event::Stop);
+    }
+
+    /// After STOP the firmware ignores moves until it hears `clear`. Every new request from
+    /// the app is a new decision, so it clears first.
+    fn clear_stop(&mut self) -> Result<()> {
+        if self.newer_firmware {
+            self.send("clear", Duration::from_secs(3))?;
+        }
+        Ok(())
+    }
+
+    /// Put text on the machine's display; older firmware has no display command.
+    fn show(&mut self, text: &str) -> Result<()> {
+        if self.newer_firmware {
+            let text = display_text(text);
+            self.send(format!("lcd {text}").trim_end(), Duration::from_secs(3))?;
+        }
+        Ok(())
+    }
+
     fn connect(&mut self, name: &str) -> Result<String> {
         let port = serialport::new(name, BAUD)
             .data_bits(serialport::DataBits::Eight)
@@ -218,6 +383,7 @@ impl Worker {
             .open()
             .map_err(|e| CutterError(format!("Could not open {name}: {e}")))?;
         self.port = Some(port);
+        self.incoming.clear();
         thread::sleep(Duration::from_millis(300));
         let port = self.port.as_mut().unwrap();
         let _ = port.clear(serialport::ClearBuffer::Input);
@@ -225,7 +391,9 @@ impl Worker {
         port.write_all(b"\r")?;
         self.read_prompt(Duration::from_secs(3))?;
         let reply = self.send("version", Duration::from_secs(3))?;
-        Ok(tidy(&reply).lines().next().unwrap_or("?").to_string())
+        let version = tidy(&reply).lines().next().unwrap_or("?").to_string();
+        self.newer_firmware = is_newer_firmware(&version);
+        Ok(version)
     }
 
     fn port(&mut self) -> Result<&mut Box<dyn SerialPort>> {
@@ -236,9 +404,10 @@ impl Worker {
 
     /// Read until the prompt `>`; returns the text before it.
     fn read_prompt(&mut self, timeout: Duration) -> Result<String> {
+        // a half line heard while idle belongs in front of this reply
+        let mut buf = std::mem::take(&mut self.incoming);
         let port = self.port()?;
         let end = Instant::now() + timeout;
-        let mut buf = Vec::new();
         let mut chunk = [0u8; 64];
         while Instant::now() < end {
             match port.read(&mut chunk) {
@@ -261,12 +430,13 @@ impl Worker {
     fn send(&mut self, line: &str, timeout: Duration) -> Result<String> {
         self.port()?.write_all(format!("{line}\r").as_bytes())?;
         let text = self.read_prompt(timeout)?;
+        self.notice_keys(&text);
         check_reply(line, &text)?;
         Ok(text)
     }
 
     /// Run the parts in order, pausing where asked. Returns false when aborted.
-    fn run_parts(&mut self, parts: &[RunPart]) -> Result<bool> {
+    fn run_parts(&mut self, title: &str, parts: &[RunPart]) -> Result<bool> {
         let total: usize = parts.iter().map(|p| p.commands.len()).sum();
         let mut done = 0;
         for part in parts {
@@ -274,8 +444,11 @@ impl Worker {
                 // blade up at the start point, wait until everything has stopped
                 self.send("move 0 0", Duration::from_secs(10))?;
                 self.wait_idle()?;
+                self.show("Press CUT to go")?;
                 self.emit(Event::Paused(part.label.clone()));
                 loop {
+                    // keys still count while waiting (the CUT key can continue)
+                    self.listen()?;
                     if self.abort.load(Ordering::SeqCst) {
                         return Ok(false);
                     }
@@ -284,6 +457,7 @@ impl Worker {
                     }
                     thread::sleep(Duration::from_millis(50));
                 }
+                self.show(title)?;
                 self.emit(Event::Resumed);
             }
             if !self.stream(&part.commands, done, total)? {
@@ -352,7 +526,9 @@ impl Worker {
             while let Some(i) = buf.iter().position(|&b| b == b'>') {
                 let reply: Vec<u8> = buf.drain(..=i).collect();
                 let line = inflight.pop_front().map(|(l, _)| l).unwrap_or("?");
-                check_reply(line, &String::from_utf8_lossy(&reply))?;
+                let reply = String::from_utf8_lossy(&reply);
+                self.notice_keys(&reply);
+                check_reply(line, &reply)?;
             }
             return Ok(());
         }
@@ -388,6 +564,42 @@ fn check_reply(line: &str, text: &str) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// The complete, non-empty lines at the front of `buf`; a half line stays behind.
+fn take_lines(buf: &mut Vec<u8>) -> Vec<String> {
+    let mut lines = Vec::new();
+    while let Some(i) = buf.iter().position(|&b| b == b'\n' || b == b'\r') {
+        let line: Vec<u8> = buf.drain(..=i).collect();
+        let line = String::from_utf8_lossy(&line).trim().to_string();
+        if !line.is_empty() {
+            lines.push(line);
+        }
+    }
+    lines
+}
+
+/// "# stop": the STOP button was pressed (Freecut 0.2 and later).
+fn is_stop(line: &str) -> bool {
+    line.trim() == "# stop"
+}
+
+/// Freecut 0.2 or later: `clear`, `lcd` and a reported STOP.
+pub fn is_newer_firmware(version: &str) -> bool {
+    firmware_version(version).is_some_and(|v| v >= (0, 2))
+}
+
+/// (major, minor) from "Freecut version 0.2" or "Freecut v0.1".
+fn firmware_version(text: &str) -> Option<(u32, u32)> {
+    let v = text.split_whitespace().last()?.trim_start_matches('v');
+    let (major, minor) = v.split_once('.')?;
+    Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
+/// The key code in a line like "# unknown key 2e".
+fn key_code(line: &str) -> Option<u8> {
+    let hex = line.trim().strip_prefix("# unknown key")?.trim();
+    u8::from_str_radix(hex, 16).ok()
 }
 
 /// The number before the prompt: how many commands are queued.
@@ -436,5 +648,40 @@ mod tests {
         assert_eq!(tidy("Freecut v0.1\r\n0>"), "Freecut v0.1");
         assert_eq!(tidy("\r\n2>"), "ok");
         assert!(check_reply("foo", "unknown command\r\n0>").is_err());
+        assert!(check_reply("move 0 0", "# unknown key 2e\r\n1>").is_ok());
+        assert_eq!(key_code("# unknown key 2e"), Some(0x2e));
+        assert_eq!(key_code("# unknown key 4d\r"), Some(0x4d));
+        assert_eq!(key_code("Freecut v0.1"), None);
+        assert!(is_stop("# stop\r"));
+        assert!(!is_stop("# unknown key 2e"));
+        assert_eq!(key_code("# stop"), None);
+        assert_eq!(firmware_version("Freecut version 0.2"), Some((0, 2)));
+        assert_eq!(firmware_version("Freecut v0.1"), Some((0, 1)));
+        assert_eq!(firmware_version("?"), None);
+    }
+
+    #[test]
+    fn text_for_the_display() {
+        assert_eq!(display_text("Snowman card"), "Snowman card");
+        assert_eq!(display_text("  Kerst   kaart\t"), "Kerst kaart");
+        assert_eq!(display_text("Crème brûlée"), "Creme brulee");
+        assert_eq!(display_text("A very long project name"), "A very long proj");
+        assert_eq!(display_text("Sixteen chars ab cd"), "Sixteen chars ab");
+        assert_eq!(display_text("Fifteen chars a bcd"), "Fifteen chars a");
+        assert_eq!(display_text("☃ snow"), "snow");
+        assert_eq!(display_text(""), "");
+    }
+
+    #[test]
+    fn lines_heard_while_idle() {
+        let mut buf = b"# unknown key 2e\r\n# unknown ke".to_vec();
+        assert_eq!(take_lines(&mut buf), vec!["# unknown key 2e"]);
+        assert_eq!(buf, b"# unknown ke");
+        buf.extend_from_slice(b"y 05\r\n");
+        let lines = take_lines(&mut buf);
+        assert_eq!(lines, vec!["# unknown key 05"]);
+        assert_eq!(key_code(&lines[0]), Some(0x05));
+        assert!(buf.is_empty());
     }
 }
+
