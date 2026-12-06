@@ -208,16 +208,26 @@ Vanaf dan **is** de connector in de sleuf J5, pin voor pin.
 
 ### Welk gaatje is welk
 
-De kabel voert de pinnen op volgorde: de rode draad is pin 1, de draad ernaast pin 2, enzovoort. In de connector zijn pin 1 en 2 het paar gaatjes aan de kant van de rode draad, 3 en 4 het volgende paar, enzovoort. Pin 1 is vaak gemarkeerd met een klein driehoekje.
+De kabel voert de pinnen op volgorde: de rode draad is pin 1, de draad ernaast pin 2, enzovoort. In de connector zijn pin 1 en 2 het paar gaatjes aan de kant van de rode draad, 3 en 4 het volgende paar, enzovoort. Pin 1 is vaak gemarkeerd met een klein driehoekje; dan zitten in die kolom de oneven pinnen.
+
+In de sleuf staat de connector rechtop, zoals op de foto: twee kolommen van vijf gaatjes, nok rechts. Van voren gezien, met de rode draad boven:
 
 ```
-   rode draad
-      ↓
-    [ 1 ][ 3 ][ 5 ][ 7 ][ 9 ]      ← de ene rij: oneven pinnen
-    [ 2 ][ 4 ][ 6 ][ 8 ][10 ]      ← de andere rij: even pinnen
+     kant rode draad
+     ┌───────────┐
+     │  1     2  │   ← paar 1: PDO en (vrij)
+     │  3     4  │   ← paar 2: SCK en PDI
+     │  5     6  ├┐  ← paar 3: RESET en GND
+     │  7     8  ├┘    nok
+     │  9    10  │
+     └───────────┘
+   ene kolom       andere kolom
+   oneven pinnen   even pinnen
 ```
 
-Geen driehoekje? Meet met de machine uit met de ohmmeter van beide gaatjes van het **derde** paar naar de massa van de machine (de metalen rand van de USB-aansluiting). Het gaatje dat 0 Ω geeft is pin 6 (GND), dus in die rij zitten de even pinnen.
+Zit de rode draad onder? Tel de paren dan van onder naar boven.
+
+Welke kolom de oneven pinnen heeft, hangt af van hoe de connector is geperst, dus controleer dat één keer. Meet met de machine uit met de ohmmeter van beide gaatjes van het **derde** paar (het middelste) naar de massa van de machine (de metalen rand van de USB-aansluiting). Het gaatje dat 0 Ω geeft is pin 6 (GND): in die kolom zitten de even pinnen, in de andere de oneven.
 
 ### Flashen
 
