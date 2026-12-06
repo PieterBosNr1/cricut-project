@@ -208,26 +208,22 @@ From then on the connector in the slot **is J5**, pin for pin.
 
 ### Which hole is which
 
-The cable carries the pins in order: the red wire is pin 1, the next wire pin 2, and so on. In the connector, pins 1 and 2 are the pair of holes at the red-wire end, 3 and 4 the next pair, and so on. Pin 1 is often marked with a small triangle; if so, its column holds the odd pins.
+The cable carries the pins in order: the red wire is pin 1, the next wire pin 2, and so on. In the connector, pins 1 and 2 are the pair of holes at the red-wire end, 3 and 4 the next pair, and so on. Pin 1 is often marked with a small triangle; if so, its row holds the odd pins.
 
-In the slot the connector stands upright, as in the photo: two columns of five holes, key on the right. Seen from the front, with the red wire at the top:
+In the slot the connector lies flat, as in the photo: two rows of five holes, key at the top. Seen from the front, with the red wire on the left:
 
 ```
-      red wire end
-     ┌───────────┐
-     │  1     2  │   ← pair 1: PDO and (free)
-     │  3     4  │   ← pair 2: SCK and PDI
-     │  5     6  ├┐  ← pair 3: RESET and GND
-     │  7     8  ├┘    key
-     │  9    10  │
-     └───────────┘
-   one column      other column
-   odd pins        even pins
+                    key
+              ┌──────┴─┴──────┐
+ red wire end │ 1  3  5  7  9 │  ← one row: odd pins
+              │ 2  4  6  8 10 │  ← other row: even pins
+              └───────────────┘
+   pair:        1  2  3  4  5
 ```
 
-Is the red wire at the bottom? Then count the pairs from the bottom up.
+Pair 1 is PDO and (free), pair 2 SCK and PDI, pair 3 RESET and GND. Is the red wire on the right? Then count the pairs from the right.
 
-Which column holds the odd pins depends on how the connector was crimped, so check it once. With the machine off, measure with the ohm meter from both holes of the **third** pair (the middle one) to the machine's ground (the metal shell of the USB connector). The one that reads 0 Ω is pin 6 (GND): that column holds the even pins, the other one the odd pins.
+Which row holds the odd pins depends on how the connector was crimped, so check it once. With the machine off, measure with the ohm meter from both holes of the **third** pair (the middle one) to the machine's ground (the metal shell of the USB connector). The one that reads 0 Ω is pin 6 (GND): that row holds the even pins, the other one the odd pins.
 
 ### Flash
 
